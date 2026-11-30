@@ -1843,7 +1843,7 @@ check "uninstall with Windows line endings in the manifest removes everything" e
 echo "status line drawing (the script fed a fake stdin JSON, colours stripped)"
 # A HOME of its own keeps the script's caches in the sandbox; the fake npx keeps its cost refresh off the network.
 ESC="$(printf '\033')"
-sl_second_line() {  # json: the status line's second line for that stdin
+sl_second_line() {  # json: the status line's last line (the folder) for that stdin
     printf '%s' "$1" | HOME="$SB/home-draw" PATH="$FAKEPATH" bash "$REPO/baselines/statusline/statusline.sh" 2>/dev/null | sed "s/$ESC\[[0-9;]*m//g" | tail -n 1
 }
 second_lines_are() {  # json want [json want ...]
@@ -1854,7 +1854,7 @@ second_lines_are() {  # json want [json want ...]
         shift 2
     done
 }
-check "the second line shows wkt:<name> from either worktree field, nothing without one, the name verbatim" second_lines_are \
+check "the folder line, the last, shows wkt:<name> from either worktree field, nothing without one, the name verbatim" second_lines_are \
     '{"cwd":"/work/proj","workspace":{"git_worktree":"feat-x"}}'                     '/work/proj  |  wkt:feat-x' \
     '{"cwd":"/work/proj","worktree":{"name":"wt-only"}}'                             '/work/proj  |  wkt:wt-only' \
     '{"cwd":"/work/proj","workspace":{"git_worktree":"first"},"worktree":{"name":"second"}}' '/work/proj  |  wkt:first' \
