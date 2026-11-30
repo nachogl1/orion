@@ -1861,28 +1861,42 @@ check "the second line shows wkt:<name> from either worktree field, nothing with
     '{"cwd":"/work/proj"}'                                                           '/work/proj' \
     '{"cwd":"/work/proj","workspace":{"git_worktree":"50%_a\\b100%s\\n"}}'           '/work/proj  |  wkt:50%_a\b100%s\n'
 # Throw-away folders, one per case (the git cache is keyed on the folder); the ceiling keeps git from finding a repository above the sandbox.
-sl_first_line() {  # dir: the status line's first line for a session in that folder, the cost segments cut off
-    printf '{"cwd":"%s"}' "$1" | HOME="$SB/home-draw" PATH="$FAKEPATH" GIT_CEILING_DIRECTORIES="$SB" \
-        bash "$REPO/baselines/statusline/statusline.sh" 2>/dev/null | sed "s/$ESC\[[0-9;]*m//g" | head -n 1 | sed 's/  |  \$.*$//'
+sl_lines_above_folder() {  # json: every line the status line draws above the folder line, joined with " / "
+    printf '%s' "$1" | HOME="$SB/home-draw" PATH="$FAKEPATH" GIT_CEILING_DIRECTORIES="$SB" \
+        bash "$REPO/baselines/statusline/statusline.sh" 2>/dev/null | sed "s/$ESC\[[0-9;]*m//g" | sed '$d' \
+        | awk 'NR > 1 { printf " / " } { printf "%s", $0 }'
 }
-first_lines_are() {  # dir want [dir want ...]
+lines_above_folder_are() {  # json want [json want ...]
     local got
     while [ $# -ge 2 ]; do
-        got="$(sl_first_line "$1")"
+        got="$(sl_lines_above_folder "$1")"
         [ "$got" = "$2" ] || { printf '        for %s: got [%s], want [%s]\n' "$1" "$got" "$2"; return 1; }
         shift 2
     done
 }
 mkdir -p "$SB/draw-outside"
+check "above the folder: the session line, then spending and usage limits (a window not sent is not drawn)" lines_above_folder_are \
+    '{"cwd":"'"$SB/draw-outside"'","session_name":"my-feature","context_window":{"used_percentage":42.5},"model":{"display_name":"Opus"},"effort":{"level":"high"},"cost":{"total_cost_usd":1.234},"rate_limits":{"five_hour":{"used_percentage":23,"resets_at":1},"seven_day":{"used_percentage":41.7,"resets_at":1}}}' \
+        'my-feature  |  ctx: 42.5%  |  Opus  |  effort:high / $1.23 $...  |  5h:23% ↻now  |  7d:41% ↻now' \
+    '{"cwd":"'"$SB/draw-outside"'","rate_limits":{"seven_day":{"used_percentage":5,"resets_at":1}}}' \
+        'ctx: -- / $...  |  7d:5% ↻now'
+first_lines_are() {  # dir want [dir want ...]: the lines above the folder line for a session in that folder
+    local got
+    while [ $# -ge 2 ]; do
+        got="$(sl_lines_above_folder "$(printf '{"cwd":"%s"}' "$1")")"
+        [ "$got" = "$2" ] || { printf '        for %s: got [%s], want [%s]\n' "$1" "$got" "$2"; return 1; }
+        shift 2
+    done
+}
 for d in draw-branch draw-detached; do
     "$REAL_GIT" -C "$SB" init -q -b main "$d" && "$REAL_GIT" -C "$SB/$d" commit -q --allow-empty -m first
 done
 "$REAL_GIT" -C "$SB/draw-detached" checkout -q --detach; : > "$SB/draw-detached/new.txt"
 DETACHED_ID="$("$REAL_GIT" -C "$SB/draw-detached" rev-parse --short HEAD)"
-check "the git segment names the commit on a detached HEAD, the branch on a branch, and is absent outside git" first_lines_are \
-    "$SB/draw-detached" "ctx: --  |  [detached:$DETACHED_ID]  | stashed:0 untracked:1 modified:0 unstaged:0 unpushed:0" \
-    "$SB/draw-branch"   'ctx: --  |  [main]  | stashed:0 untracked:0 modified:0 unstaged:0 unpushed:0' \
-    "$SB/draw-outside"  'ctx: --'
+check "the git line names the commit on a detached HEAD, the branch on a branch, and is absent outside git" first_lines_are \
+    "$SB/draw-detached" "ctx: -- / \$... / [detached:$DETACHED_ID]  | stashed:0 untracked:1 modified:0 unstaged:0 unpushed:0" \
+    "$SB/draw-branch"   'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:0 unstaged:0 unpushed:0' \
+    "$SB/draw-outside"  'ctx: -- / $...'
 # One folder per working-tree state: modified counts staged and unstaged changes, unstaged only the ones not staged yet.
 for d in draw-staged draw-unstaged draw-both draw-mixed; do
     "$REAL_GIT" -C "$SB" init -q -b main "$d"
@@ -1895,10 +1909,10 @@ done
 ( cd "$SB/draw-mixed" && "$REAL_GIT" mv moved.txt renamed.txt && rm gone.txt && "$REAL_GIT" rm -q dropped.txt \
     && printf 'two\n' >> twice.txt && "$REAL_GIT" -c core.autocrlf=false add twice.txt && printf 'three\n' >> twice.txt )
 check "modified counts staged and unstaged changes; unstaged counts the unstaged ones, a file staged then edited again in both" first_lines_are \
-    "$SB/draw-staged"   'ctx: --  |  [main]  | stashed:0 untracked:0 modified:1 unstaged:0 unpushed:0' \
-    "$SB/draw-unstaged" 'ctx: --  |  [main]  | stashed:0 untracked:0 modified:1 unstaged:1 unpushed:0' \
-    "$SB/draw-both"     'ctx: --  |  [main]  | stashed:0 untracked:0 modified:2 unstaged:1 unpushed:0' \
-    "$SB/draw-mixed"    'ctx: --  |  [main]  | stashed:0 untracked:0 modified:4 unstaged:2 unpushed:0'
+    "$SB/draw-staged"   'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:1 unstaged:0 unpushed:0' \
+    "$SB/draw-unstaged" 'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:1 unstaged:1 unpushed:0' \
+    "$SB/draw-both"     'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:2 unstaged:1 unpushed:0' \
+    "$SB/draw-mixed"    'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:4 unstaged:2 unpushed:0'
 
 echo "status line (the project carries orion's copy; the computer's copy takes the newest only on the person's word)"
 # A computer of its own (HOME) and a source repository of its own, each commit of which is a release: release <n> is

@@ -71,6 +71,9 @@ What a person sees orion do in a project, and what to do about it.
 
 ## At session start: a new status line
 
+- The status line now draws four short lines instead of one long one: the session (time, name, context, model,
+  effort), then spending and usage limits, then git (absent outside a git repository), then the folder. It reaches
+  your computer once you take or merge the newer status line at the session start offer.
 - A release that changes only the status line's help text (its `*.md` files) is no longer offered: the session start
   and `orion update` say nothing, and the new help text comes in with the next change you take or merge.
 - A project on an orion from before three-part version numbers keeps offering its own older status line until
