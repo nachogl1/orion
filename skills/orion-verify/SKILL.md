@@ -188,8 +188,8 @@ a branch out; add only what it cannot see:
 - **A deploy that runs from the development branch** when it differs from the release branch (a workflow that
   publishes the product, triggered by a push to it) — **needs a yes**: quote the trigger and propose limiting it to
   the release branch.
-- **A filter the script cannot read** (a flow-style trigger such as `on: { pull_request: { branches: [...] } }`) —
-  judged by reading, as `ci-branches` would.
+- **A filter the script cannot read** (a flow-style trigger such as `on: { pull_request: { branches: [...] } }`, or a
+  `!<name>` entry that excludes a branch) — judged by reading, as `ci-branches` would.
 
 No `.github/workflows/` folder → **reported** as "no CI workflows found; pull requests get no checks".
 

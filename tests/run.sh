@@ -1430,28 +1430,30 @@ check "and it names the three things a switch does that orion leaves alone" \
     eval 'grep -q "gh pr edit <N> --base develop" "$SB/out" && grep -q "only on a push to .trunk. gets no run" "$SB/out" && grep -q "started by hand or on a schedule now runs on .develop." "$SB/out"'
 check "and the starter names the release branch" eval 'grep -qF "from the release branch \`release\`." "$P/CLAUDE.md"'
 # Workflows whose pull_request filter leaves out a declared branch get no run for a pull request into it: the switch
-# and verify list each one (an inline list, a block list, a single quoted name), never one with the branch, a glob that
-# covers it, no filter or only a push filter, and edit none.
+# and verify list each one (an inline list on one line or several, a block list, a single quoted name), never one with
+# the branch (blanks after the list too), a glob that covers it, no filter or only a push filter, and edit none.
 ci_workflows() {
     local w="$P/.github/workflows"; mkdir -p "$w"
     printf 'on:\n  pull_request:\n    branches: [ trunk ]\n  push:\n    branches: [trunk, develop]\n' > "$w/inline.yml"
     printf 'on:\n  pull_request:\n    types: [opened]\n    branches:\n      - trunk   # the old default\n' > "$w/block.yml"
     printf '"on":\n  "pull_request":\n    branches: "trunk"\n' > "$w/single.yaml"
     printf 'on:\n  pull_request:\n    branches:\n    - trunk\n    - "develop"\n' > "$w/listed.yml"
+    printf 'on:\n  pull_request:\n    branches: [trunk, develop] \t\n' > "$w/trailing.yml"
+    printf 'on:\n  pull_request:\n    branches: [\n      trunk,\n    ]\n' > "$w/spread.yml"
     printf "on:\r\n  pull_request:\r\n    branches: ['**']\r\n" > "$w/glob.yml"
     printf 'on: [push, pull_request]\n' > "$w/unfiltered.yml"
     printf 'on:\n  push:\n    branches: [trunk]\n' > "$w/deploy.yml"
 }
-ci_gaps_named() {  # file-with-output line-pattern: the three gaps named for develop, nothing else
+ci_gaps_named() {  # file-with-output line-pattern: the four gaps named for develop, nothing else
     local f
-    for f in inline.yml block.yml single.yaml; do grep -q "$2$f checks only pull requests into the branches it lists, not into .develop." "$1" || return 1; done
-    [ "$(grep -c "checks only pull requests" "$1")" = 3 ]
+    for f in inline.yml block.yml single.yaml spread.yml; do grep -q "$2$f checks only pull requests into the branches it lists, not into .develop." "$1" || return 1; done
+    [ "$(grep -c "checks only pull requests" "$1")" = 4 ]
 }
 br_clone; ci_workflows; cp -R "$P/.github" "$SB/ci-before"
 check "a switch lists each workflow whose pull_request filter leaves out the development branch, and edits none" \
     eval 'br_init --dev-branch develop && ci_gaps_named "$SB/out" "       - .github/workflows/" && diff -r "$SB/ci-before" "$P/.github" >/dev/null'
 check "verify warns once per such workflow, and says ok once every filter covers both branches" \
-    eval 'env PATH="$GHPATH" bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; ci_gaps_named "$SB/out" "  WARN  ci-branches: .github/workflows/" && rm "$P/.github/workflows/inline.yml" "$P/.github/workflows/block.yml" "$P/.github/workflows/single.yaml" && { env PATH="$GHPATH" bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; grep -q "ok    ci-branches: " "$SB/out"; } && ! grep -q "WARN  ci-branches" "$SB/out"'
+    eval 'env PATH="$GHPATH" bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; ci_gaps_named "$SB/out" "  WARN  ci-branches: .github/workflows/" && rm "$P/.github/workflows/inline.yml" "$P/.github/workflows/block.yml" "$P/.github/workflows/single.yaml" "$P/.github/workflows/spread.yml" && { env PATH="$GHPATH" bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; grep -q "ok    ci-branches: " "$SB/out"; } && ! grep -q "WARN  ci-branches" "$SB/out"'
 br_clone; "$REAL_GIT" -C "$SB/br-peer" push -q origin trunk:main 2>/dev/null
 check "a declared release branch that already exists is never pushed to, and the default branch alone is set" \
     eval 'before="$("$REAL_GIT" --git-dir="$BR" rev-parse main)" && br_init --dev-branch develop --release-branch main && [ "$("$REAL_GIT" --git-dir="$BR" rev-parse main)" = "$before" ] && ! grep -q "branch .main. created" "$SB/out" && grep -q "branch .develop. created" "$SB/out"'

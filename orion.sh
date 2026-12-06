@@ -1472,16 +1472,10 @@ starter_branches() {
     STARTER_DEVELOP="$(config_get "$cfg" developBranch "$cur")" STARTER_RELEASE="$(config_get "$cfg" releaseBranch "$cur")"
 }
 
-# The only writer of developBranch and releaseBranch, and the only code that changes GitHub: stores both names,
-# creates a declared branch the remote lacks (from the current default branch), and makes the development branch
-# GitHub's default, then refreshes origin/HEAD. A name left empty is not named: it is taken from config.json, else
-# the current default branch. With no name at all it only stores them, with no network call. Before any write to
-# GitHub the current default branch is the one the remote names now (origin/HEAD is always refreshed first, so a
-# stale or missing one is never taken for it), never a guess from the branch checked out; when the refresh fails,
-# nothing is pushed or switched.
 # The branches a workflow's pull_request trigger is limited to, one per line, written as an inline list, a block list
-# or a single name; nothing when the trigger has no branches filter (it then runs on every pull request). A pattern
-# match, not a YAML parser: a flow-style trigger ({ pull_request: { branches: [...] } }) is not read.
+# (on one line or spread over several) or a single name; nothing when the trigger has no branches filter (it then runs
+# on every pull request). A pattern match, not a YAML parser: a flow-style trigger ({ pull_request: { branches: [...] }
+# }) is not read, and a `!name` exclusion is dropped, so /orion-verify judges those by reading.
 pr_filter_branches() {  # workflow-file
     awk '
         function emit(list,   n, i, a, v) {
@@ -1491,7 +1485,8 @@ pr_filter_branches() {  # workflow-file
         {
             sub(/\r$/, ""); line = $0
             if (line ~ /^[ \t]*(#|$)/) next
-            sub(/[ \t]+#.*$/, "", line)
+            sub(/[ \t]+#.*$/, "", line); sub(/[ \t]+$/, "", line)
+            if (inflow) { v = line; done = (v ~ /\]/); sub(/\].*$/, "", v); emit(v); if (done) inflow = 0; next }
             match(line, /^ */); ind = RLENGTH
             if (inlist) { if (ind >= listind && line ~ /^ *- /) { v = line; sub(/^ *- */, "", v); emit(v); next } inlist = 0 }
             if (inpr && ind <= prind) inpr = 0
@@ -1499,19 +1494,22 @@ pr_filter_branches() {  # workflow-file
             if (inpr && line ~ /^ *branches *:/) {
                 v = line; sub(/^ *branches *: */, "", v)
                 if (v == "") { inlist = 1; listind = ind; next }
+                if (v ~ /^\[/ && v !~ /\]/) { sub(/^\[/, "", v); emit(v); inflow = 1; next }
                 gsub(/^\[|\]$/, "", v); emit(v)
             }
         }' "$1"
 }
 
 # One line per gap, "<workflow path>	<branch>": a workflow under .github/workflows/ whose pull_request branches filter
-# matches none of its entries to a branch named, so a pull request into that branch gets no checks from it.
+# matches none of its entries to a branch named, so a pull request into that branch gets no checks from it. An entry
+# is matched as a shell pattern, whose * also matches a /, where GitHub's does not: a lenient match, never a false
+# warning.
 ci_filter_gaps() {  # branch...
     local dir="$PROJECT/.github/workflows" f names b n hit
     [ -d "$dir" ] || return 0
     for f in "$dir"/*.yml "$dir"/*.yaml; do
         [ -f "$f" ] || continue
-        names="$(pr_filter_branches "$f")"
+        names="$(pr_filter_branches "$f")" || continue
         [ -n "$names" ] || continue
         for b in "$@"; do
             hit=0
@@ -1524,8 +1522,16 @@ EOF
             [ "$hit" = 1 ] || printf '%s\t%s\n' "${f#"$PROJECT"/}" "$b"
         done
     done
+    return 0
 }
 
+# The only writer of developBranch and releaseBranch, and the only code that changes GitHub: stores both names,
+# creates a declared branch the remote lacks (from the current default branch), and makes the development branch
+# GitHub's default, then refreshes origin/HEAD. A name left empty is not named: it is taken from config.json, else
+# the current default branch. With no name at all it only stores them, with no network call. Before any write to
+# GitHub the current default branch is the one the remote names now (origin/HEAD is always refreshed first, so a
+# stale or missing one is never taken for it), never a guess from the branch checked out; when the refresh fails,
+# nothing is pushed or switched.
 apply_branches() {  # dev release
     local dev="$1" rel="$2" named="$1$2" cfg="$PROJECT/.claude/orion/config.json" cur slug b rc key val dev_missing=0
     slug="$(github_repo)"
@@ -1584,7 +1590,7 @@ apply_branches() {  # dev release
         say "       - open pull requests keep their base '$cur': move each one with gh pr edit <N> --base $dev"
         say "       - a workflow that runs only on a push to '$cur' gets no run for a merge into '$dev' until you add that branch to it"
         say "       - a workflow started by hand or on a schedule now runs on '$dev', and a deploy environment that allows only '$cur' rejects it"
-        ci_filter_gaps $(printf '%s\n' "$dev" "$rel" | awk '!seen[$0]++') | while IFS="$(printf '\t')" read -r file b; do
+        { ci_filter_gaps $(printf '%s\n' "$dev" "$rel" | awk '!seen[$0]++') || true; } | while IFS="$(printf '\t')" read -r file b; do
             say "       - $file checks only pull requests into the branches it lists, not into '$b': add '$b' to its pull_request branches, or pull requests into '$b' get no checks and never merge"
         done
     fi
