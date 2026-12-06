@@ -59,6 +59,10 @@ What a person sees orion do in a project, and what to do about it.
   declared branch that does not exist yet is created from the current default. orion then says what it left alone:
   open pull requests keep their old base (`gh pr edit <N> --base <development branch>`), a workflow that runs only on
   a push to the old default gets no run, and a workflow started by hand or on a schedule runs on the new one.
+- It also names each workflow that checks only pull requests into branches it lists, when the development or the
+  release branch is not one of them: pull requests into that branch get no checks, which counts as red, so nothing
+  merges until you add the branch there. orion never edits the workflow; `bash .claude/orion/orion.sh verify` warns
+  about it too (`ci-branches`), and `/orion-verify` offers the exact edit on your yes.
 - When it cannot make the change (no `gh`, no GitHub remote, no admin right), it prints the one step to do by hand
   and the install still finishes. Change the names later with `bash .claude/orion/orion.sh branches --dev <name>
   --release <name>`.

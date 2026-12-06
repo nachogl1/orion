@@ -163,6 +163,8 @@ stand in. **Disagreement is a bug**: the PRD wins on product, the rules files wi
   issue.
 - **The project deploys only to the place its `CLAUDE.md` names, from its release branch, if any, otherwise from its default branch.**
   No other hosting unless the PRD names it.
+- **CI checks every pull request into the default branch and into the release branch**, so neither merges unchecked;
+  only a workflow that deploys is limited to the release branch.
 - **No meeting recordings, transcripts or notes exports in the repository, ever** — they carry personal data. What a
   meeting decided goes onto the ticket it concerns, as a comment in the participant's own words.
 - **Code, comments, commits, issues and docs in the language the project's `CLAUDE.md` names.**

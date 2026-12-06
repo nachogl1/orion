@@ -76,6 +76,10 @@ handled as `github-default` below), and these, which **need a yes**:
 - `github-default` — GitHub's default branch is not the declared development branch, so the skills merge daily work
   into the wrong branch. Offer the command the finding prints (it makes GitHub match the declared names), run only on
   a yes; or, when the person says the declared name is the wrong one, the same command with the right names.
+- `ci-branches` — a workflow checks only pull requests into the branches its `pull_request` filter lists, and the
+  development or the release branch is not one of them, so a pull request into that branch gets no checks there,
+  which the rules count as red. Read the file: offer the exact edit (the branch added to that filter, shown as a
+  before/after), applied only on a yes. The workflow is the project's file: never edit it without the yes.
 
 - `git-ignored` — teammates would not get orion with a clone. Read `.gitignore` (and any nested one the files sit
   under), then propose the exact lines that make every listed file tracked, and show them as a before/after. Git
@@ -179,6 +183,23 @@ title (or is added there when there was none), and nothing else in the file chan
 skill that reads it asks the same question. No `docs/ADRs/` folder, or every line known → nothing to report. A
 skill's `VERIFY.md` that checks the same lines (step 3) adds no second line for the same ADR: each is listed once,
 here.
+
+### The CI workflows
+
+Read every workflow under `.github/workflows/`, if any. CI must check every pull request into the development branch
+and into the release branch (`developBranch`, `releaseBranch` in `.claude/orion/config.json`), and only a workflow that
+deploys stays limited to the release branch. `ci-branches` in step 1 already lists a `pull_request` filter that leaves
+a branch out; add only what it cannot see:
+
+- **No workflow checks pull requests at all** (none has a `pull_request` trigger) — **reported**: every pull request
+  gets no checks, which counts as red, so no agent can merge.
+- **A deploy that runs from the development branch** when it differs from the release branch (a workflow that
+  publishes the product, triggered by a push to it) — **needs a yes**: quote the trigger and propose limiting it to
+  the release branch.
+- **A filter the script cannot read** (a flow-style trigger such as `on: { pull_request: { branches: [...] } }`, or a
+  `!<name>` entry that excludes a branch) — judged by reading, as `ci-branches` would.
+
+No `.github/workflows/` folder → **reported** as "no CI workflows found; pull requests get no checks".
 
 ## Step 3 — the skills
 
