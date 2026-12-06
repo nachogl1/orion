@@ -136,8 +136,12 @@ Then judge the project's file against the mandatory one:
    **Reported**. So is every skill it names (as `/<name>`, by its folder name, or by a path into one, such as
    `~/.claude/skills/<name>/`) that is not installed under `.claude/skills/`, even when it exists at user level on
    this computer: teammates without it cannot follow that rule, and step 3 never reads it, so nothing vouches that it
-   keeps the mandatory rules. Name the skill and the line, and offer the two fixes: move the skill into the project's
-   `.claude/skills/` (step 3 then judges it like any project skill) or remove the reference.
+   keeps the mandatory rules. A command in the project's `.claude/commands/` and a built-in Claude Code command are
+   not such skills. Name the skill and the line, and offer the two fixes, each applied only on a yes in step 5: copy
+   the skill into the project's `.claude/skills/` (the person first reads it for personal data and machine paths,
+   since it becomes a shared file; step 3 then judges it like any project skill), or remove the reference. A plugin
+   skill (`<plugin>:<skill>`) cannot be copied: offer only to remove the reference, or to name the plugin in
+   `CLAUDE.md` as something every teammate installs.
 
 Edit only after a yes, with the smallest change: never reorder or rewrite the rest of the file.
 
