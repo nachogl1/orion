@@ -1,0 +1,1 @@
+`/orion-verify` now reports every skill the project's `CLAUDE.md` relies on that is not installed in the project, such as a personal one, so a rule pointing outside the project no longer passes unchecked.
