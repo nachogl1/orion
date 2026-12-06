@@ -1479,6 +1479,53 @@ starter_branches() {
 # GitHub the current default branch is the one the remote names now (origin/HEAD is always refreshed first, so a
 # stale or missing one is never taken for it), never a guess from the branch checked out; when the refresh fails,
 # nothing is pushed or switched.
+# The branches a workflow's pull_request trigger is limited to, one per line, written as an inline list, a block list
+# or a single name; nothing when the trigger has no branches filter (it then runs on every pull request). A pattern
+# match, not a YAML parser: a flow-style trigger ({ pull_request: { branches: [...] } }) is not read.
+pr_filter_branches() {  # workflow-file
+    awk '
+        function emit(list,   n, i, a, v) {
+            n = split(list, a, ",")
+            for (i = 1; i <= n; i++) { v = a[i]; gsub(/^[ \t\047"]+|[ \t\047"]+$/, "", v); if (v != "" && v !~ /^!/) print v }
+        }
+        {
+            sub(/\r$/, ""); line = $0
+            if (line ~ /^[ \t]*(#|$)/) next
+            sub(/[ \t]+#.*$/, "", line)
+            match(line, /^ */); ind = RLENGTH
+            if (inlist) { if (ind >= listind && line ~ /^ *- /) { v = line; sub(/^ *- */, "", v); emit(v); next } inlist = 0 }
+            if (inpr && ind <= prind) inpr = 0
+            if (!inpr && line ~ /^ *["\047]?pull_request["\047]? *: *$/) { inpr = 1; prind = ind; next }
+            if (inpr && line ~ /^ *branches *:/) {
+                v = line; sub(/^ *branches *: */, "", v)
+                if (v == "") { inlist = 1; listind = ind; next }
+                gsub(/^\[|\]$/, "", v); emit(v)
+            }
+        }' "$1"
+}
+
+# One line per gap, "<workflow path>	<branch>": a workflow under .github/workflows/ whose pull_request branches filter
+# matches none of its entries to a branch named, so a pull request into that branch gets no checks from it.
+ci_filter_gaps() {  # branch...
+    local dir="$PROJECT/.github/workflows" f names b n hit
+    [ -d "$dir" ] || return 0
+    for f in "$dir"/*.yml "$dir"/*.yaml; do
+        [ -f "$f" ] || continue
+        names="$(pr_filter_branches "$f")"
+        [ -n "$names" ] || continue
+        for b in "$@"; do
+            hit=0
+            while IFS= read -r n; do
+                # shellcheck disable=SC2254  # the entry is a glob on purpose (GitHub's 'release/**' and the like)
+                case "$b" in $n) hit=1; break ;; esac
+            done <<EOF
+$names
+EOF
+            [ "$hit" = 1 ] || printf '%s\t%s\n' "${f#"$PROJECT"/}" "$b"
+        done
+    done
+}
+
 apply_branches() {  # dev release
     local dev="$1" rel="$2" named="$1$2" cfg="$PROJECT/.claude/orion/config.json" cur slug b rc key val dev_missing=0
     slug="$(github_repo)"
@@ -1533,10 +1580,13 @@ apply_branches() {  # dev release
         say "  ~    GitHub's default branch of $slug is now '$dev' (was '$cur')"
         limited 15 git -C "$PROJECT" remote set-head origin --auto </dev/null >/dev/null 2>&1 \
             || branches_manual "could not refresh origin/HEAD: run git fetch origin, then git remote set-head origin --auto"
-        say "       orion changed nothing else; three things to know:"
+        say "       orion changed nothing else; what to know:"
         say "       - open pull requests keep their base '$cur': move each one with gh pr edit <N> --base $dev"
         say "       - a workflow that runs only on a push to '$cur' gets no run for a merge into '$dev' until you add that branch to it"
         say "       - a workflow started by hand or on a schedule now runs on '$dev', and a deploy environment that allows only '$cur' rejects it"
+        ci_filter_gaps $(printf '%s\n' "$dev" "$rel" | awk '!seen[$0]++') | while IFS="$(printf '\t')" read -r file b; do
+            say "       - $file checks only pull requests into the branches it lists, not into '$b': add '$b' to its pull_request branches, or pull requests into '$b' get no checks and never merge"
+        done
     fi
 }
 
@@ -2294,6 +2344,23 @@ verify_branches() {  # config.json
     if [ -n "$head" ] && [ "$head" != "$dev" ]; then
         v_warn origin-head "this checkout's origin/HEAD points at '$head', not the declared development branch '$dev' (run git fetch origin, then git remote set-head origin --auto; if it still points there, GitHub's default branch differs: $fix)"
     fi
+    verify_ci_branches "$dev" "$rel"
+}
+
+verify_ci_branches() {  # dev release
+    local gaps file b
+    [ -d "$PROJECT/.github/workflows" ] || return 0
+    gaps="$(ci_filter_gaps $(printf '%s\n' "$1" "$2" | awk '!seen[$0]++'))"
+    if [ -z "$gaps" ]; then
+        if [ "$1" = "$2" ]; then b="'$1'"; else b="'$1' or '$2'"; fi
+        v_ok ci-branches "no workflow limits its pull request checks to branches that leave out $b"
+        return 0
+    fi
+    while IFS="$(printf '\t')" read -r file b; do
+        v_warn ci-branches "$file checks only pull requests into the branches it lists, not into '$b', so a pull request into '$b' gets no checks from it, which counts as red (fix, on the person's yes: add '$b' to its pull_request branches)"
+    done <<EOF
+$gaps
+EOF
 }
 
 cmd_verify() {
