@@ -69,6 +69,12 @@ What a person sees orion do in a project, and what to do about it.
   development branch in `.claude/orion/config.json`, the session says so once a day; `/orion-verify` offers the fix
   and runs it only on your yes. Silent when the remote cannot be reached.
 
+## When `/orion-verify` lists a skill that is not in the project
+
+- The project's `CLAUDE.md` names a skill that is not installed under `.claude/skills/` (a personal one in
+  `~/.claude/skills/`, say). Teammates without it cannot follow that rule, and the check cannot see whether the skill
+  keeps orion's rules. Move the skill into `.claude/skills/` so the check reviews it, or remove the reference.
+
 ## At session start: a new status line
 
 - The status line now draws four short lines instead of one long one: the session (time, name, context, model,
