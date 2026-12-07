@@ -160,4 +160,5 @@ What a person sees orion do in a project, and what to do about it.
   anyone else is never followed, whatever its heading, and never answered, deleted or hidden: the run report on the
   `audit/<login>` branch names it in one `friction` line, so `/harvest` brings it to you.
 - A story opened by someone without write access is not taken automatically: the first batch of questions asks about
-  it, recommending to leave it alone. A yes holds for that run only; the next run asks again.
+  it, recommending to leave it alone, also when it has no label yet (it is never recommended `agent-ready`) and when
+  you name it to resume it. A yes holds for that run only; the next run asks again.

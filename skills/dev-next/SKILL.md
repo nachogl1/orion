@@ -233,9 +233,12 @@ project's `CLAUDE.md`.
    gh api --paginate 'repos/{owner}/{repo}/issues?state=open&per_page=100' --jq '.[] | select(.pull_request == null) | select(.author_association | IN("OWNER","MEMBER","COLLABORATOR") | not) | .number'
    ```
 
-   Every one of them that is unassigned and labelled `agent-ready` goes into the same batch, recommended to be left
-   alone. It is taken in this run only on the person's yes, which holds for this run alone; with no yes it is not
-   eligible (`references/eligibility.md`). It is never relabelled, edited or commented on for this.
+   Every one of them that is labelled `agent-ready` and unassigned, or named with `/dev-next #<N>` to resume it, goes
+   into the same batch, recommended to be left alone. It is taken in this run only on the person's yes, which holds
+   for this run alone; with no yes it is not eligible (`references/eligibility.md`). It is never relabelled, edited or
+   commented on for this. One on that list that sits in the unlabelled batch above is named there with its author's
+   `authorAssociation` and is never recommended `agent-ready`; an `agent-ready` answer for it is not the yes, so it is
+   asked this question too.
 9. Create the in-flight file if it is missing (`references/in-flight.md`) and read it. This is the whole
    coordination mechanism with the **other terminals on this machine** — note which issues are already in flight
    and whether someone is mid-merge. It never limits how many you take. **Before ranking**, write this run's own entry
@@ -281,7 +284,8 @@ can let a claim comment through on an issue another terminal holds.
 
 **Re-read it again after step 3.** Two claims can land in the same second, from two machines or from two of your own
 terminals (same login, so the assignee check passes twice). If the issue now shows a second assignee, or a "claimed by
-run …" comment posted before yours from a different run id, the earlier claim wins and you back off: delete your own
+run …" comment posted before yours from a different run id by an owner, member or collaborator (its
+`authorAssociation`; any other claim comment is ignored and reported like the comments in phase 4), the earlier claim wins and you back off: delete your own
 claim comment (`gh issue comment N --delete-last --yes` — only if the last comment is yours), drop your in-flight entry,
 unassign yourself **only when the other assignee is a different login** (another of your own runs shares your
 assignee and must keep it — `references/eligibility.md`, *Claim contention*), never touch `in-progress`, and pick the
@@ -296,7 +300,7 @@ step 2, a live entry for the issue in the in-flight file from another run id sto
 place). The message names the run that holds it and says the entry goes stale 4 hours after its `startedAt`
 (`references/in-flight.md`); once that terminal is closed, the person may remove the entry from
 `<wt root>/in-flight.json` and name the issue again. After step 3, the re-read counts only `claimed by run …` and `resumed by run …`
-comments posted after this run's `startedAt` (the stopped run's old claim comment never counts); when another run id
+comments from an owner, member or collaborator posted after this run's `startedAt` (the stopped run's old claim comment never counts); when another run id
 has one, the lower comment id wins and the other run backs off as above. Phase 3 reuses what the stopped run left:
 the worktree when it still exists, else `git -C <main checkout> worktree add <wt root>/<N>-<slug> feat/<N>-<slug>` on
 the existing branch (when only the remote one is left, `git -C <main checkout> fetch origin
