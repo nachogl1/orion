@@ -1,0 +1,1 @@
+Switching the development branch now names each CI workflow that would leave pull requests into it (or into the release branch) with no checks, `verify` warns about them, and the rules say CI checks both branches while only a deploy stays on the release branch.

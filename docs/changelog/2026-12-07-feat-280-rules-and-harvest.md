@@ -1,0 +1,1 @@
+The issue now decides who merges a story, pull requests with no code change need no reviewer, and `/harvest` hands fixes to `/dev-quick` and never edits orion's own files, so the rules and the skills no longer disagree.

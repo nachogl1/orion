@@ -193,7 +193,7 @@ aside.drawer.on{transform:none}
     <div class="features">
       <div class="feat"><div class="fi">✦</div><h3>Skills</h3><p>Ready-made abilities for every step of a project, from planning a big idea to re-testing finished work. Type <code>/</code> and a name.</p></div>
       <div class="feat"><div class="fi">§</div><h3>Working rules</h3><p>Mandatory good practice your project's <code>CLAUDE.md</code> imports. Your own facts stay in your file, and stay yours.</p></div>
-      <div class="feat"><div class="fi">▭</div><h3>Status bar <span class="opt">optional</span></h3><p>A one-line display at the bottom of the assistant with live time, cost and usage, set up per computer.</p></div>
+      <div class="feat"><div class="fi">▭</div><h3>Status bar <span class="opt">optional</span></h3><p>Four short lines at the bottom of the assistant with live time, cost and usage, set up per computer.</p></div>
     </div>
   </div>
 </header>
@@ -313,7 +313,7 @@ aside.drawer.on{transform:none}
     </div>
     <div class="grid3">
       <div class="tile"><h3>Harvest and QA run apart</h3><p>Every story <code>/dev-next</code> merges leaves notes and QA checks behind, but nobody works through them there and then. <code>/harvest</code> and <code>/harvest-qa</code> take them all later, in one long batch session per harvest, instead of about 30 minutes on every pull request. That saves your time and your computer: stories merge sooner, and the machine is not busy re-testing after each merge. <code>/dev-next</code> tells you when one is due: at 10 notes for <code>/harvest</code>, at 5 QA records for <code>/harvest-qa</code>.</p></div>
-      <div class="tile"><h3>The status bar (optional)</h3><p>One line at the bottom of Claude Code that answers what you would otherwise ask: how long the session has run and its name, how full the conversation is (context use), the branch with its stashed, untracked, modified, unstaged and unpushed counts, what the session and the month cost at API prices, the model and its effort level, and, on a subscription, how much of your 5-hour and weekly usage is gone, with the time until each resets. A second line shows the folder you work in and, in a worktree, its name.</p></div>
+      <div class="tile"><h3>The status bar (optional)</h3><p>Four short lines at the bottom of Claude Code that answer what you would otherwise ask. The session: how long it has run, its name, how full the conversation is (context use), the model and its effort level. Spending and limits: what the session and the month cost at API prices and, on a subscription, how much of your 5-hour and weekly usage is gone, with the time until each resets. Git: the branch with its stashed, untracked, modified, unstaged and unpushed counts. The folder you work in and, in a worktree, its name.</p></div>
       <div class="tile"><h3>Your personal rules</h3><p>Rules for your own <code>~/.claude/CLAUDE.md</code> that follow you into every project. They make the assistant reply in a way you can follow: short labelled lines, the answer or the biggest problem first, exactly one next step, and a risk line that says whether it is still open (<code>Risk (open):</code>) or already fixed (<code>Risk (fixed):</code>). They also carry good working and git habits: check before saying it is done, make the smallest change that works, never save onto the main branch or overwrite shared history. You take only the ones you want.</p></div>
     </div>
   </section>
@@ -439,7 +439,7 @@ const NODES = {
       "Assigns itself before writing any code, then re-reads: if another run claimed it first, the earlier claim wins and it takes the next one.",
       "With nothing eligible, it names the issue that blocks the queue and who holds it, instead of saying \"nothing to do\"."
     ],
-    you:["Only asked when an issue has no readiness label at all: you say what it is."],
+    you:["Only asked when an issue has no readiness label at all, or was opened by someone without write access to the repository: you say what to do with it."],
     out:["A claimed story, an entry in the in-flight file."],
     rules:["Several stories at once: one terminal with /dev-next N, never N terminals started together.","It stops before the first story if the project's build or test command still reads TBD."]},
 
@@ -462,7 +462,7 @@ const NODES = {
     ],
     you:["Nothing."],
     out:["A pull request with green checks and its evidence."],
-    rules:["Never delete, skip or weaken a test; never widen a timeout to pass.","Never git stash, never switch branches, never git add -A.","Pre-existing failures are still its responsibility: fixed or surfaced, never \"already failing\"."]},
+    rules:["Only text written by an owner, member or collaborator of the repository binds it; any other comment is ignored and named in the run report.","Never delete, skip or weaken a test; never widen a timeout to pass.","Never git stash, never switch branches, never git add -A.","Pre-existing failures are still its responsibility: fixed or surfaced, never \"already failing\"."]},
 
   review:{phase:"B", actor:"agent", touch:"none", kicker:"dev-next · 4", title:"Review", gsub:"A brand-new agent checks the work.", sub:"A brand-new agent reviews: never the one that wrote it.",
     what:[
@@ -484,7 +484,7 @@ const NODES = {
     ],
     you:["Nothing."],
     out:["One commit on main per story. The story closed."],
-    rules:["Never push to main: every change reaches main as a merged pull request.","Never merge on red or pending: \"no checks reported\" counts as red.","A run that gives up keeps the story assigned to its runner and agent-ready (needs-human only for a real question); resume it with /dev-next #<N>."]},
+    rules:["Never push to main: every change reaches main as a merged pull request.","Never merge on red or pending: \"no checks reported\" counts as red.","A run that gives up keeps the story assigned to its runner and agent-ready (needs-human only for a real question); resume it with /dev-next #<N>.","The issue decides who merges: a story merges whatever it touches; one a person must merge is needs-human, and no agent builds it."]},
 
   audit:{phase:"B", actor:"agent", touch:"none", kicker:"dev-next · 6", title:"Audit", gsub:"Leaves a report and a QA record.", sub:"Leaves a run report and a QA record, then counts what is due.",
     what:[
@@ -527,11 +527,12 @@ const NODES = {
       "Rates every note high, medium or low by fixed tests, and groups notes about the same part of the project, so they become one task, not many.",
       "Asks one short question per group, high first, then medium, in three plain lines: the problem, how much it matters, the suggestion. The long explanation only if you ask.",
       "Then asks how many tasks in all, and puts every low note in one last question: throw them all away, keep them all, or go through them one by one.",
-      "Ships the new tickets, any rule edits and the moved bookmark in one pull request, and merges itself on green unless it touches the PRD, an ADR, the prototype or CLAUDE.md, which you merge."
+      "Never changes code itself: each note you want fixed now goes to /dev-quick, which ships it as its own story (a ticket instead when /dev-quick cannot run).",
+      "Ships the moved bookmark and any rule edits in the project's own files in one pull request, and merges itself on green unless it touches the PRD or CLAUDE.md, which you merge."
     ],
-    you:["Decide every group: fix now, new task, add to an existing task, throw away, or not this time."],
+    you:["Decide every group: fix now, new task, add to an existing task, throw away, or not this time.","Send orion the lessons about orion itself: they come back to you as ready-made text."],
     out:["As few new tasks as possible, back in the backlog.","Rule improvements the runs taught."],
-    rules:["Nothing is filed or dropped without your word.","Run by a person, never by another skill."]},
+    rules:["Nothing is filed or dropped without your word.","Run by a person, never by another skill.","Never edits orion's own files: orion overwrites them at every update."]},
 
   reconcile:{phase:"C", actor:"both", touch:"always", kicker:"Learn · Drift", title:"/reconcile", cmd:"/reconcile",
     sub:"Checks that the PRDs, the issues and the code on main still tell one story.",
@@ -569,7 +570,7 @@ const NODES = {
 
   verify:{phase:"D", actor:"agent", touch:"sometimes", kicker:"Health check", title:"/orion-verify", cmd:"/orion-verify",
     sub:"Checks that your rules, orion's rules, the skills and the settings fit together.",
-    what:["Runs the mechanical checks and fixes what is mechanical.","Reviews CLAUDE.md, your skills and your personal rules file against orion's rules for gaps, duplicates and contradictions.","Proposes the build and test commands it finds in your project for every blank or missing one, so /dev-next can run.","Offers to move a folder the rules expect (such as docs/PRDs/) that your project keeps elsewhere.","Offers the exact .gitignore lines when orion's files would not reach your team.","Reports the rest in a few lines."],
+    what:["Runs the mechanical checks and fixes what is mechanical.","Reviews CLAUDE.md, your skills and your personal rules file against orion's rules for gaps, duplicates and contradictions.","Proposes the build and test commands it finds in your project for every blank or missing one, so /dev-next can run.","Lists every skill your CLAUDE.md relies on that is not in the project, and offers to copy it in or drop the reference.","Offers to move a folder the rules expect (such as docs/PRDs/) that your project keeps elsewhere.","Offers the exact .gitignore lines when orion's files would not reach your team.","Reports the rest in a few lines."],
     you:["Approve any change to something you own."], out:["A consistent setup."],
     rules:["Asks before touching anything the project or you own."]},
 

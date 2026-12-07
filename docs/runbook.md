@@ -59,9 +59,34 @@ What a person sees orion do in a project, and what to do about it.
   declared branch that does not exist yet is created from the current default. orion then says what it left alone:
   open pull requests keep their old base (`gh pr edit <N> --base <development branch>`), a workflow that runs only on
   a push to the old default gets no run, and a workflow started by hand or on a schedule runs on the new one.
+- It also names each workflow that checks only pull requests into branches it lists, when the development or the
+  release branch is not one of them: pull requests into that branch get no checks, which counts as red, so nothing
+  merges until you add the branch there. orion never edits the workflow; `bash .claude/orion/orion.sh verify` warns
+  about it too (`ci-branches`), and `/orion-verify` offers the exact edit on your yes.
 - When it cannot make the change (no `gh`, no GitHub remote, no admin right), it prints the one step to do by hand
   and the install still finishes. Change the names later with `bash .claude/orion/orion.sh branches --dev <name>
   --release <name>`.
+
+## When `/harvest` decides a note
+
+- **Fix now** no longer changes anything in the harvest's own pull request: each such note is handed to `/dev-quick`,
+  which files it as a story that `/dev-next` builds, reviews and merges, before the harvest moves its bookmark. When
+  `/dev-quick` is not installed, a gate command in `CLAUDE.md` still reads `TBD`, or its run ends without filing an
+  issue, the note becomes a ticket instead, so no note to fix now is lost.
+- The harvest's pull request holds no code change: only the bookmark, the changelog file, rule edits in the
+  project's own `CLAUDE.md` or own skills and, when you say yes to the PRD question, the PRD edit. It never edits orion's files (a skill carrying `.orion-managed`, anything under
+  `.claude/orion/`), since every update overwrites them: a lesson about orion itself is listed at the end under
+  **Lessons for orion**, as text to paste into an issue on orion's repository.
+
+## Who merges a story
+
+- The agent merges a story's pull request whatever it touches, `CLAUDE.md`, the PRD or an ADR included. A story you
+  want to merge yourself must be labelled `needs-human`, with that reason as its last comment: no agent builds it.
+- The pull requests of the skills you run (`/harvest`, `/harvest-qa`, `/reconcile`, `/wayfinder`, `/prd-to-tickets`,
+  an orion update) still wait for you when they touch the PRD, an ADR, the UX prototype or `CLAUDE.md`. One with no
+  code change (logs, bookmarks, documents, an orion update) gets no fresh-agent review.
+- After an orion update that changed the rules, the agent lists each line of your `CLAUDE.md` that now contradicts
+  them, with a proposed rewrite; the fix lands in a separate pull request, never in the update's own.
 
 ## At session start: GitHub's default branch is not the declared one
 
@@ -71,6 +96,9 @@ What a person sees orion do in a project, and what to do about it.
 
 ## At session start: a new status line
 
+- The status line now draws four short lines instead of one long one: the session (time, name, context, model,
+  effort), then spending and usage limits, then git (absent outside a git repository), then the folder. It reaches
+  your computer once you take or merge the newer status line at the session start offer.
 - A release that changes only the status line's help text (its `*.md` files) is no longer offered: the session start
   and `orion update` say nothing, and the new help text comes in with the next change you take or merge.
 - A project on an orion from before three-part version numbers keeps offering its own older status line until
@@ -86,6 +114,15 @@ What a person sees orion do in a project, and what to do about it.
   even when every commit on it is already on the default branch. It is the `releaseBranch` named in
   `.claude/orion/config.json`; an install from before that key counts `main` as the release branch whenever the
   default branch is another one. A one-branch project sees no change.
+- Every branch name and path in a delete command it prints sits in single quotes, so a name holding spaces or shell
+  characters is read as plain text and the command deletes only what it names.
+
+## When `/orion-verify` lists a skill that is not in the project
+
+- The project's `CLAUDE.md` names a skill that is not installed under `.claude/skills/` (a personal one in
+  `~/.claude/skills/`, say). Teammates without it cannot follow that rule, and the check cannot see whether the skill
+  keeps orion's rules. On your yes, it copies the skill into `.claude/skills/` (read it first for personal data, since
+  it becomes a shared file) so the check reviews it, or removes the reference.
 
 ## When `/orion-verify` checks the commands table
 
@@ -98,3 +135,32 @@ What a person sees orion do in a project, and what to do about it.
 - orion no longer sizes a test run's parallel workers ("test copies"): the full suite runs exactly as your
   `CLAUDE.md` lists it. A "Test copies" row an older orion wrote is read by nothing; `/orion-verify` offers once to
   delete it and never asks you to fill it.
+
+## The status line's month-to-date cost
+
+- The cost figure comes from `ccusage@20.1.2`, run through `npx` at that one exact version, never whatever release the
+  package registry serves that day. A newer version comes only with a newer orion status line, offered at the session
+  start the usual way; until you take it, the figure stays as that version computes it.
+
+## When `/orion check` or `/orion-verify` reports something
+
+- `/orion check` with no output means orion is up to date and nothing is waiting, when `updateMode` is `ask` or
+  `auto`. Under `off` it looks for nothing newer from orion, so no output then says nothing about whether orion is up
+  to date. Any message is relayed for what it says (a newer orion, a refused pull, changed rules, the branch or
+  worktree limit, and so on), and an update is offered only when the message names a newer orion.
+- `/orion-verify` now fixes four more failures: a `branchLimit` or `worktreeLimit` that is neither a whole number nor
+  `off` is repaired like the update mode (it asks when your intent is unclear), a missing `CLAUDE.md` is restored as
+  the starter by `orion.sh repair`, and two skills declaring the same name are fixed only on your yes when one of
+  them is the project's own.
+- A new project's `CLAUDE.md` labels the dev server row "if any: how to start the product; the QA pass needs it".
+  `/harvest-qa` starts the product with that row's command and stops without it; an older project's label still
+  works, since the row is found by what it is, not by its words.
+
+## When `/dev-next` meets text from someone without write access
+
+- Only text written by an owner, member or collaborator of the repository binds a `/dev-next` run. A comment from
+  anyone else is never followed, whatever its heading, and never answered, deleted or hidden: the run report on the
+  `audit/<login>` branch names it in one `friction` line, so `/harvest` brings it to you.
+- A story opened by someone without write access is not taken automatically: the first batch of questions asks about
+  it, recommending to leave it alone, also when it has no label yet (it is never recommended `agent-ready`) and when
+  you name it to resume it. A yes holds for that run only; the next run asks again.

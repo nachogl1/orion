@@ -211,6 +211,20 @@ EOF
 }
 check "a sub-agent with no tool-reported figure is counted from its own transcript, or null with a reason, always exit 0" agent_tokens_counts_the_transcript
 
+echo "dev-next binding text"
+# Text on a story binds an unattended run only when someone with write access wrote it: the dev and review briefs and
+# the skill name the field and its three binding values, the skill's preflight reads who opened each issue, and the run
+# report says where ignored text is recorded.
+dev_next_binds_only_write_access_text() {
+    local dir="$REPO/skills/dev-next" f
+    for f in SKILL.md references/dev-agent.md references/review-agent.md references/audit.md; do
+        grep -qF '`authorAssociation`' "$dir/$f" && grep -qF '`OWNER`, `MEMBER` or `COLLABORATOR`' "$dir/$f" \
+            || { echo "  skills/dev-next/$f does not say who writes binding text"; return 1; }
+    done
+    grep -qF '.author_association' "$dir/SKILL.md" || { echo "  the preflight does not read who opened each issue"; return 1; }
+}
+check "dev-next follows text on a story only when an owner, member or collaborator wrote it" dev_next_binds_only_write_access_text
+
 echo "planning interview"
 # /prd-to-tickets and /wayfinder follow one shared interview file beside new-issue.md; neither skill holds its rules itself.
 planning_interview_is_shared() {
@@ -489,6 +503,86 @@ harvest_guide_box_asks_by_importance() {
         || { echo "  the guide's /harvest box does not rate high, medium or low, ask by importance and merge on green"; return 1; }
 }
 check "the guide's /harvest box rates notes and names its merges" harvest_guide_box_asks_by_importance
+# Text of one file with every run of spaces and line breaks made one space, so a phrase split over lines still matches.
+flat_text() { tr -s ' \n' ' ' < "$1"; }
+# A guide page box, from its "  <name>:{" line to the next box.
+guide_box() { awk -v b="  $1:{" 'index($0, b) == 1 {on=1} on{print} on&&/^  [a-z]+:\{/&&index($0, b) != 1{exit}' "$REPO/docs/guide/index.html"; }
+# The issue decides who merges a story: the agent merges a story's pull request whatever it touches, a story a person
+# must merge is needs-human and no agent builds it; the skills a person runs keep the four paths a person merges.
+who_merges_lets_the_issue_decide() {
+    local rule p
+    rule="$(awk '/^- \*\*Who merges\.\*\*/{on=1; print; next} on&&/^- /{exit} on{print}' "$REPO/baselines/BASE_CLAUDE.md" | tr -s ' \n' ' ')"
+    for p in "the agent merges a story's pull request whatever it touches" 'labelled needs-human' 'no agent builds it' \
+             'pull requests of the skills a person runs'; do
+        printf '%s' "$rule" | grep -qF "$p" || { echo "  the baseline's Who merges does not say: $p"; return 1; }
+    done
+    guide_box merge | tr -s ' \n' ' ' | grep -qF 'whatever it touches' \
+        || { echo "  the guide's merge box does not say a story merges whatever it touches"; return 1; }
+    grep -qF "a story's whatever it touches" "$ORION" && ! grep -qF 'A person still merges a pull request that touches' "$ORION" \
+        || { echo "  orion.sh's install notice still says a person merges every pull request on the four paths"; return 1; }
+}
+check "the issue decides who merges a story; the skills a person runs keep the paths a person merges" who_merges_lets_the_issue_decide
+# A pull request with no code change needs no fresh-agent review, and the rule names which ones those are.
+review_rule_exempts_no_code_pull_requests() {
+    flat_text "$REPO/baselines/BASE_CLAUDE.md" | grep -qF 'A pull request with no code change (logs, bookmarks, documents, an orion update) needs no reviewer' \
+        || { echo "  Definition of done does not exempt a pull request with no code change from review"; return 1; }
+}
+check "the review rule exempts a pull request with no code change and names them" review_rule_exempts_no_code_pull_requests
+# After an orion update, conflicts in the project's CLAUDE.md are listed with a proposed rewrite and fixed in a
+# separate pull request, as /orion's Ship an update step 5 says; never in the update's own commit.
+update_note_matches_ship_an_update() {
+    local note
+    note="$(awk '/^> /{print} /^## /{exit}' "$REPO/baselines/BASE_CLAUDE.md" | tr -s ' \n>' ' ')"
+    ! printf '%s' "$note" | grep -qF 'in the same commit' || { echo "  the baseline still fixes conflicts in the update's own commit"; return 1; }
+    printf '%s' "$note" | grep -qF 'proposed rewrite' && printf '%s' "$note" | grep -qF 'separate pull request' \
+        || { echo "  the baseline's note does not list each conflict with a proposed rewrite for a separate pull request"; return 1; }
+    flat_text "$REPO/skills/orion/SKILL.md" | grep -qF 'with a proposed rewrite. Never edit `CLAUDE.md` yourself in this pull request' \
+        || { echo "  /orion's Ship an update step 5 no longer lists conflicts with a proposed rewrite"; return 1; }
+}
+check "the baseline's note on an orion update matches /orion's Ship an update" update_note_matches_ship_an_update
+# The harvest writes no code: "fix now" goes to /dev-quick when it can run, else it becomes a ticket; its pull request
+# carries only the bookmark, the changelog file and rule edits. The baseline, CLAUDE.md, VERIFY.md and the guide agree.
+harvest_hands_fixes_to_dev_quick() {
+    local hv
+    hv="$(flat_text "$HV")"
+    printf '%s' "$hv" | grep -qF 'hands the item to `/dev-quick`' && printf '%s' "$hv" | grep -qF 'no gate command reads `TBD`' \
+        || { echo "  harvest does not hand a fix-now item to /dev-quick when no gate command reads TBD"; return 1; }
+    printf '%s' "$hv" | grep -qF 'This skill never changes code' || { echo "  harvest does not say it never changes code"; return 1; }
+    ! printf '%s' "$hv" | grep -qF '**Fix now** → make the change' || { echo "  harvest still makes the fix itself"; return 1; }
+    # No fix-now item is lost: it is handed over (or becomes a ticket, for any reason) before the bookmark is written.
+    local p3 hand book f
+    p3="$(hv_section 'Phase 3')"
+    hand="$(printf '%s\n' "$p3" | grep -nF '**Fix now → hand each group to `/dev-quick` before anything else is written**' | cut -d: -f1)"
+    book="$(printf '%s\n' "$p3" | grep -nE '^[0-9]+\. Write `docs/harvest-state.json`' | cut -d: -f1)"
+    [ -n "$hand" ] && [ -n "$book" ] && [ "$hand" -lt "$book" ] \
+        || { echo "  harvest does not hand fix-now items over before it writes the bookmark"; return 1; }
+    printf '%s' "$p3" | tr -s ' \n' ' ' | grep -qF 'A fix-now item without an issue becomes a ticket in step 3, for any reason' \
+        || { echo "  a fix-now item /dev-quick did not file is not made a ticket on every path"; return 1; }
+    # The harvest's pull request carries no code change, and names the PRD edit made on the person's yes.
+    for f in "$HV" "$REPO/baselines/BASE_CLAUDE.md" "$REPO/docs/runbook.md"; do
+        flat_text "$f" | grep -qE "(carries|holds) no code change: only the bookmark, the changelog file, rule edits.{0,80} yes to the PRD question, the PRD edit" \
+            || { echo "  $(basename "$f") does not say the harvest's pull request carries no code change, with the PRD edit on a yes"; return 1; }
+    done
+    grep -qF '.claude/skills/dev-quick/SKILL.md' "$REPO/skills/harvest/VERIFY.md" || { echo "  harvest's VERIFY.md does not check that /dev-quick is installed"; return 1; }
+    flat_text "$REPO/baselines/BASE_CLAUDE.md" | grep -qF 'a note to fix now is handed to `/dev-quick`' \
+        || { echo "  the baseline's Harvesting paragraph does not hand fixes to /dev-quick"; return 1; }
+    grep -qF '`harvest` hands a note to fix now to `dev-quick`' "$REPO/CLAUDE.md" || { echo "  CLAUDE.md does not wire harvest to dev-quick"; return 1; }
+    guide_box harvest | grep -qF '/dev-quick' || { echo "  the guide's /harvest box does not hand fixes to /dev-quick"; return 1; }
+}
+check "harvest writes no code: a fix now goes to /dev-quick or becomes a ticket" harvest_hands_fixes_to_dev_quick
+# A rule edit never lands in a skill orion manages or under .claude/orion/: a lesson for the project goes into its own
+# CLAUDE.md or skills, a lesson for orion is ready-made text for the person to send, listed in the closing table.
+harvest_never_edits_orion_files() {
+    local hv
+    hv="$(flat_text "$HV")"
+    printf '%s' "$hv" | grep -qF '`.orion-managed`' && printf '%s' "$hv" | grep -qF '`.claude/orion/`' \
+        || { echo "  harvest does not keep rule edits out of orion's files"; return 1; }
+    printf '%s' "$hv" | grep -qF 'ready-made text to send to orion' && printf '%s' "$hv" | grep -qF 'Lessons for orion' \
+        || { echo "  harvest does not hand a lesson for orion to the person and list it in the closing table"; return 1; }
+    flat_text "$REPO/baselines/BASE_CLAUDE.md" | grep -qF 'never edits a file orion owns' \
+        || { echo "  the baseline does not say the harvest never edits a file orion owns"; return 1; }
+}
+check "harvest never edits orion's own files and says where each lesson goes" harvest_never_edits_orion_files
 
 echo "harvest-qa"
 HQ="$REPO/skills/harvest-qa/SKILL.md"
@@ -1297,7 +1391,7 @@ check "a folder with a recently changed file inside is kept" item_is root-recent
 check "unmerged work is kept, with no command" eval 'item_is br-unmerged "^mine-wip$" keep && ! awk -F"\t" '"'"'$3=="mine-wip" && $6!=""'"'"' "$SB/scan" | grep -q .'
 check "the audit worktree is kept, with its reason" eval 'item_is wt-protected "audit-dev$" keep && grep -q "^ITEM	wt-protected	.*audit-dev	.*audit/dev" "$SB/scan"'
 check "the QA worktree is kept, never offered" eval 'item_is wt-protected "qa-20000101-000000$" keep && ! grep -q "^ITEM	wt-[a-z]*	[^	]*qa-20000101-000000	[^	]*	[^	]*	." "$SB/scan"'
-check "no command in the scan touches an audit or qa branch" eval '! grep -q "branch -D \"audit/" "$SB/scan" && ! awk -F"\t" '"'"'$1=="ITEM" && $3 ~ /(^|\/)qa\// && $6!=""'"'"' "$SB/scan" | grep -q .'
+check "no command in the scan touches an audit or qa branch" eval '! grep -q "branch -D [\"'"'"']audit/" "$SB/scan" && ! awk -F"\t" '"'"'$1=="ITEM" && $3 ~ /(^|\/)qa\// && $6!=""'"'"' "$SB/scan" | grep -q .'
 check "the scanner counts worktrees" eval 'grep -q "^COUNT	.*worktrees=9 " "$SB/scan"'
 check "the summary counts auto, ask and keep" eval 'grep -q "^SUMMARY	auto=[0-9]* ask=[1-9][0-9]* keep=[1-9][0-9]*$" "$SB/scan"'
 set_cfg branchLimit 99; set_cfg worktreeLimit 9
@@ -1330,6 +1424,39 @@ mkdir -p "$P/.claude/orion" && printf '{\n  "developBranch": "develop",\n  "rele
 scan_release
 check "releaseBranch declared: that branch is kept with no command, local and remote" eval 'item_is br-protected "^stable$" keep && item_is rb-protected "^origin/stable$" keep && no_command_for stable && no_command_for origin/stable'
 check "and main, no longer the release branch, is classified like any other branch" item_is br-merged '^main$' ask
+
+echo "scanner: every name and path in a printed command is read as plain text, spaces included"
+# leak_mark leaves a mark when a shell runs it: a name or path holding it that runs it while the printed commands
+# run was not read as plain text. Every folder below holds a space; the names avoid characters Windows refuses.
+mkdir -p "$SB/leak-bin" && printf '#!/usr/bin/env bash\nprintf ran >> "%s"\n' "$SB/leaked" > "$SB/leak-bin/leak_mark" && chmod +x "$SB/leak-bin/leak_mark"
+QS="$SB/quote space"; QP="$QS/main checkout"; QW="$QS/wt root"; QB="$QS/remote.git"
+ODD='q-$(leak_mark)-`leak_mark`-'"'"'-x'          # a command substitution, a backtick and a quote character
+WT_BR='w-$(leak_mark)'"'"; WT_ODD="$QW/wt "'$(leak_mark)'" '"; WT_GONE="$QW/gone "'`leak_mark`'
+OLD_DIR="$QW/old "'$(leak_mark)'; OLD_FILE="$QW/old '"'$(leak_mark)'"'.log"
+mkdir -p "$QW" "$QS/cwd"
+"$REAL_GIT" init -q -b main "$QP" && "$REAL_GIT" -C "$QP" commit -q --allow-empty -m one
+"$REAL_GIT" init -q --bare "$QB" && "$REAL_GIT" -C "$QP" remote add origin "$QB"
+for b in "$ODD" "$WT_BR"; do
+    "$REAL_GIT" -C "$QP" checkout -q -b "$b" && "$REAL_GIT" -C "$QP" commit -q --allow-empty -m odd && "$REAL_GIT" -C "$QP" checkout -q main && "$REAL_GIT" -C "$QP" merge -q --no-ff --no-edit "$b"
+done
+"$REAL_GIT" -C "$QP" push -q origin main "$ODD" 2>/dev/null && "$REAL_GIT" -C "$QP" remote set-head origin main >/dev/null
+"$REAL_GIT" -C "$QP" worktree add -q "$WT_ODD" "$WT_BR"
+"$REAL_GIT" -C "$QP" worktree add -q --detach "$WT_GONE" && rm -rf "$WT_GONE"
+mkdir -p "$OLD_DIR" && : > "$OLD_FILE" && touch -t 200001010000 "$OLD_DIR" "$OLD_FILE"
+bash "$REPO/skills/clear-git-resources/scripts/scan.sh" --project "$QP" --wt-root "$QW" > "$SB/scan"
+awk -F'\t' '$1=="ITEM" && $6!="" { print $6 }' "$SB/scan" > "$SB/quote-cmds"
+run_printed() {  # runs every printed command the way the skill does, verbatim, from a folder of its own; 1 when any fails
+    local c rc=0
+    while IFS= read -r c; do ( cd "$QS/cwd" && PATH="$SB/leak-bin:$PATH" bash -c "$c" ) </dev/null >/dev/null 2>&1 || rc=1; done < "$SB/quote-cmds"
+    return $rc
+}
+check "the scan prints one command for each odd name: worktree, gone worktree, local and remote branch, folder, file" eval '[ "$(wc -l < "$SB/quote-cmds" | tr -d " ")" = 6 ]'
+check "every printed command runs" run_printed
+check "the odd branch is deleted, locally and on the remote" eval '! "$REAL_GIT" -C "$QP" show-ref -q --verify "refs/heads/$ODD" && ! "$REAL_GIT" --git-dir="$QB" show-ref -q --verify "refs/heads/$ODD"'
+check "the odd worktree and its branch are removed, and so is the gone worktree's entry" eval '[ ! -e "$WT_ODD" ] && ! "$REAL_GIT" -C "$QP" show-ref -q --verify "refs/heads/$WT_BR" && [ "$("$REAL_GIT" -C "$QP" worktree list --porcelain | grep -c "^worktree ")" = 1 ]'
+check "the odd folder and file in the worktree root are deleted" eval '[ ! -e "$OLD_DIR" ] && [ ! -e "$OLD_FILE" ]'
+check "nothing else ran: no name or path was run as a command" eval '[ ! -e "$SB/leaked" ] && [ -z "$(ls -A "$QS/cwd")" ]'
+check "the main checkout and its default branch are untouched" eval '"$REAL_GIT" -C "$QP" show-ref -q --verify refs/heads/main && "$REAL_GIT" --git-dir="$QB" show-ref -q --verify refs/heads/main'
 
 echo "check pulls the branch the session opens on (fast-forward only, every session)"
 R="$SB/remote.git"; "$REAL_GIT" init -q --bare "$R"
@@ -1429,6 +1556,31 @@ check "init --dev-branch develop --release-branch release creates both on the re
 check "and it names the three things a switch does that orion leaves alone" \
     eval 'grep -q "gh pr edit <N> --base develop" "$SB/out" && grep -q "only on a push to .trunk. gets no run" "$SB/out" && grep -q "started by hand or on a schedule now runs on .develop." "$SB/out"'
 check "and the starter names the release branch" eval 'grep -qF "from the release branch \`release\`." "$P/CLAUDE.md"'
+# Workflows whose pull_request filter leaves out a declared branch get no run for a pull request into it: the switch
+# and verify list each one (an inline list on one line or several, a block list, a single quoted name), never one with
+# the branch (blanks after the list too), a glob that covers it, no filter or only a push filter, and edit none.
+ci_workflows() {
+    local w="$P/.github/workflows"; mkdir -p "$w"
+    printf 'on:\n  pull_request:\n    branches: [ trunk ]\n  push:\n    branches: [trunk, develop]\n' > "$w/inline.yml"
+    printf 'on:\n  pull_request:\n    types: [opened]\n    branches:\n      - trunk   # the old default\n' > "$w/block.yml"
+    printf '"on":\n  "pull_request":\n    branches: "trunk"\n' > "$w/single.yaml"
+    printf 'on:\n  pull_request:\n    branches:\n    - trunk\n    - "develop"\n' > "$w/listed.yml"
+    printf 'on:\n  pull_request:\n    branches: [trunk, develop] \t\n' > "$w/trailing.yml"
+    printf 'on:\n  pull_request:\n    branches: [\n      trunk,\n    ]\n' > "$w/spread.yml"
+    printf "on:\r\n  pull_request:\r\n    branches: ['**']\r\n" > "$w/glob.yml"
+    printf 'on: [push, pull_request]\n' > "$w/unfiltered.yml"
+    printf 'on:\n  push:\n    branches: [trunk]\n' > "$w/deploy.yml"
+}
+ci_gaps_named() {  # file-with-output line-pattern: the four gaps named for develop, nothing else
+    local f
+    for f in inline.yml block.yml single.yaml spread.yml; do grep -q "$2$f checks only pull requests into the branches it lists, not into .develop." "$1" || return 1; done
+    [ "$(grep -c "checks only pull requests" "$1")" = 4 ]
+}
+br_clone; ci_workflows; cp -R "$P/.github" "$SB/ci-before"
+check "a switch lists each workflow whose pull_request filter leaves out the development branch, and edits none" \
+    eval 'br_init --dev-branch develop && ci_gaps_named "$SB/out" "       - .github/workflows/" && diff -r "$SB/ci-before" "$P/.github" >/dev/null'
+check "verify warns once per such workflow, and says ok once every filter covers both branches" \
+    eval 'env PATH="$GHPATH" bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; ci_gaps_named "$SB/out" "  WARN  ci-branches: .github/workflows/" && rm "$P/.github/workflows/inline.yml" "$P/.github/workflows/block.yml" "$P/.github/workflows/single.yaml" "$P/.github/workflows/spread.yml" && { env PATH="$GHPATH" bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; grep -q "ok    ci-branches: " "$SB/out"; } && ! grep -q "WARN  ci-branches" "$SB/out"'
 br_clone; "$REAL_GIT" -C "$SB/br-peer" push -q origin trunk:main 2>/dev/null
 check "a declared release branch that already exists is never pushed to, and the default branch alone is set" \
     eval 'before="$("$REAL_GIT" --git-dir="$BR" rev-parse main)" && br_init --dev-branch develop --release-branch main && [ "$("$REAL_GIT" --git-dir="$BR" rev-parse main)" = "$before" ] && ! grep -q "branch .main. created" "$SB/out" && grep -q "branch .develop. created" "$SB/out"'
@@ -1602,6 +1754,9 @@ check "no skill tells an agent to restore a missing orion file with update --for
     eval '! grep -rIqE "update --force|init --force --yes|orion update\` restores|orion update restores" "$REPO/skills"'
 check "every skill marker ends in a newline (a project lint may require one)" eval 'ls "$P"/.claude/skills/*/.orion-managed >/dev/null && [ -z "$(for m in "$P"/.claude/skills/*/.orion-managed; do [ "$(tail -c1 "$m" | od -An -c | tr -d " ")" = "\n" ] || echo "$m"; done)" ]'
 check "init writes no test-copies row: nothing sizes the suite's parallel workers" eval '! grep -qiE "test copies|<copies>" "$P/CLAUDE.md"'
+# The starter's dev server row says what the baseline's last section says of it: the QA pass needs it.
+DEV_SERVER_WORDS='how to start the product; the QA pass needs it'
+check "the starter's dev server row says the QA pass needs it, in the baseline's words" eval 'tr "\n" " " < "$REPO/baselines/BASE_CLAUDE.md" | grep -qF "dev server ($DEV_SERVER_WORDS)" && grep -E "^\| Dev server \(" "$P/CLAUDE.md" | grep -qF "$DEV_SERVER_WORDS" && ! grep -qF "review surface" "$P/CLAUDE.md"'
 check "the starter's slots are flagged as unfilled" eval 'bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; grep -q "WARN  claude-md-slots" "$SB/out"'
 # The key words verify finds each commands-table row by (COMMAND_ROW_KEYS in orion.sh) against the starter's rows: each
 # key word is in exactly one row's label (a note in brackets left out), every row has one, and an optional row
@@ -1658,6 +1813,18 @@ orion_verify_proposes_missing_rows() {
     done
 }
 check "orion-verify proposes a missing row with its source, adds it only on a yes, offers a rename on a false warning and offers to delete a row orion no longer reads" orion_verify_proposes_missing_rows
+# orion-verify fixes every FAIL from its table, so every FAIL id verify can print has a row there (the id in backticks).
+orion_verify_has_a_row_for_every_fail() {
+    local ids table id missing=0
+    ids="$(grep -oE 'v_fail [a-z][a-z-]*' "$ORION" | cut -d' ' -f2 | sort -u)"
+    [ -n "$ids" ] || { echo "    no v_fail id found in orion.sh"; return 1; }
+    table="$(awk '/^\| Finding \| Fix \|/{on=1} on&&!/^\|/{exit} on' "$REPO/skills/orion-verify/SKILL.md")"
+    for id in $ids; do
+        case "$table" in *"\`$id\`"*) ;; *) echo "    orion-verify's FAIL table has no row for $id"; missing=1 ;; esac
+    done
+    return "$missing"
+}
+check "every FAIL id verify can print has a row in orion-verify's fix table" orion_verify_has_a_row_for_every_fail
 cp "$P/CLAUDE.md" "$SB/starter.md"; printf '%s\n\n| One test | `dotnet test --filter <test-name>` |\n| Test copies | `-n <copies>` |\n- Branches: `feat/<N>-<slug>`.\n' "$IMPORT" > "$P/CLAUDE.md"
 check "a <placeholder> inside a real command is not a slot" eval 'bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; ! grep -q "claude-md-slots" "$SB/out"'
 printf '%s\n\n| One test | `dotnet test` |\n| Test copies (how the full suite takes `<copies>` parallel workers) | `TBD` |\n' "$IMPORT" > "$P/CLAUDE.md"
@@ -1841,9 +2008,25 @@ awk '{printf "%s\r\n", $0}' "$P/.claude/orion/.orion-manifest" > "$SB/m" && mv "
 check "uninstall with Windows line endings in the manifest removes everything" eval 'bash "$ORION" uninstall --project "$P" --yes >"$SB/out" 2>&1 && [ ! -e "$P/.claude/orion" ]'
 
 echo "status line drawing (the script fed a fake stdin JSON, colours stripped)"
+# The month-to-date cost tool runs at one exact version, never whatever the registry serves that day: every call
+# through npx in the status line, init's cache warm-up and the status line's README names ccusage@<x.y.z>, the same one.
+COST_TOOL_FILES="baselines/statusline/statusline.sh orion.sh baselines/statusline/README.md"
+cost_tool_pinned_once() {
+    local f calls versions
+    for f in $COST_TOOL_FILES; do
+        calls="$(grep -oE 'npx [^|]*ccusage[^ `]*' "$REPO/$f")"
+        case "$f" in *.sh) [ -n "$calls" ] || { echo "    $f never calls the cost tool"; return 1; } ;; esac
+        [ -z "$calls" ] || ! printf '%s\n' "$calls" | grep -vqE 'ccusage@[0-9]+\.[0-9]+\.[0-9]+$' \
+            || { echo "    $f calls the cost tool with no exact version: $(printf '%s' "$calls" | tr '\n' ' ')"; return 1; }
+    done
+    versions="$(cd "$REPO" && grep -ohE 'ccusage@[0-9]+\.[0-9]+\.[0-9]+' $COST_TOOL_FILES | sort -u)"
+    [ "$(printf '%s\n' "$versions" | wc -l | tr -d ' ')" = 1 ] \
+        || { echo "    the cost tool's versions differ: $(printf '%s' "$versions" | tr '\n' ' ')"; return 1; }
+}
+check "the cost tool runs at one exact version, the same in the status line, init's warm-up and the README" cost_tool_pinned_once
 # A HOME of its own keeps the script's caches in the sandbox; the fake npx keeps its cost refresh off the network.
 ESC="$(printf '\033')"
-sl_second_line() {  # json: the status line's second line for that stdin
+sl_second_line() {  # json: the status line's last line (the folder) for that stdin
     printf '%s' "$1" | HOME="$SB/home-draw" PATH="$FAKEPATH" bash "$REPO/baselines/statusline/statusline.sh" 2>/dev/null | sed "s/$ESC\[[0-9;]*m//g" | tail -n 1
 }
 second_lines_are() {  # json want [json want ...]
@@ -1854,35 +2037,49 @@ second_lines_are() {  # json want [json want ...]
         shift 2
     done
 }
-check "the second line shows wkt:<name> from either worktree field, nothing without one, the name verbatim" second_lines_are \
+check "the folder line, the last, shows wkt:<name> from either worktree field, nothing without one, the name verbatim" second_lines_are \
     '{"cwd":"/work/proj","workspace":{"git_worktree":"feat-x"}}'                     '/work/proj  |  wkt:feat-x' \
     '{"cwd":"/work/proj","worktree":{"name":"wt-only"}}'                             '/work/proj  |  wkt:wt-only' \
     '{"cwd":"/work/proj","workspace":{"git_worktree":"first"},"worktree":{"name":"second"}}' '/work/proj  |  wkt:first' \
     '{"cwd":"/work/proj"}'                                                           '/work/proj' \
     '{"cwd":"/work/proj","workspace":{"git_worktree":"50%_a\\b100%s\\n"}}'           '/work/proj  |  wkt:50%_a\b100%s\n'
 # Throw-away folders, one per case (the git cache is keyed on the folder); the ceiling keeps git from finding a repository above the sandbox.
-sl_first_line() {  # dir: the status line's first line for a session in that folder, the cost segments cut off
-    printf '{"cwd":"%s"}' "$1" | HOME="$SB/home-draw" PATH="$FAKEPATH" GIT_CEILING_DIRECTORIES="$SB" \
-        bash "$REPO/baselines/statusline/statusline.sh" 2>/dev/null | sed "s/$ESC\[[0-9;]*m//g" | head -n 1 | sed 's/  |  \$.*$//'
+sl_lines_above_folder() {  # json: every line the status line draws above the folder line, joined with " / "
+    printf '%s' "$1" | HOME="$SB/home-draw" PATH="$FAKEPATH" GIT_CEILING_DIRECTORIES="$SB" \
+        bash "$REPO/baselines/statusline/statusline.sh" 2>/dev/null | sed "s/$ESC\[[0-9;]*m//g" | sed '$d' \
+        | awk 'NR > 1 { printf " / " } { printf "%s", $0 }'
 }
-first_lines_are() {  # dir want [dir want ...]
+lines_above_folder_are() {  # json want [json want ...]
     local got
     while [ $# -ge 2 ]; do
-        got="$(sl_first_line "$1")"
+        got="$(sl_lines_above_folder "$1")"
         [ "$got" = "$2" ] || { printf '        for %s: got [%s], want [%s]\n' "$1" "$got" "$2"; return 1; }
         shift 2
     done
 }
 mkdir -p "$SB/draw-outside"
+check "above the folder: the session line, then spending and usage limits (a window not sent is not drawn)" lines_above_folder_are \
+    '{"cwd":"'"$SB/draw-outside"'","session_name":"my-feature","context_window":{"used_percentage":42.5},"model":{"display_name":"Opus"},"effort":{"level":"high"},"cost":{"total_cost_usd":1.234},"rate_limits":{"five_hour":{"used_percentage":23,"resets_at":1},"seven_day":{"used_percentage":41.7,"resets_at":1}}}' \
+        'my-feature  |  ctx: 42.5%  |  Opus  |  effort:high / $1.23 $...  |  5h:23% ↻now  |  7d:41% ↻now' \
+    '{"cwd":"'"$SB/draw-outside"'","rate_limits":{"seven_day":{"used_percentage":5,"resets_at":1}}}' \
+        'ctx: -- / $...  |  7d:5% ↻now'
+first_lines_are() {  # dir want [dir want ...]: the lines above the folder line for a session in that folder
+    local got
+    while [ $# -ge 2 ]; do
+        got="$(sl_lines_above_folder "$(printf '{"cwd":"%s"}' "$1")")"
+        [ "$got" = "$2" ] || { printf '        for %s: got [%s], want [%s]\n' "$1" "$got" "$2"; return 1; }
+        shift 2
+    done
+}
 for d in draw-branch draw-detached; do
     "$REAL_GIT" -C "$SB" init -q -b main "$d" && "$REAL_GIT" -C "$SB/$d" commit -q --allow-empty -m first
 done
 "$REAL_GIT" -C "$SB/draw-detached" checkout -q --detach; : > "$SB/draw-detached/new.txt"
 DETACHED_ID="$("$REAL_GIT" -C "$SB/draw-detached" rev-parse --short HEAD)"
-check "the git segment names the commit on a detached HEAD, the branch on a branch, and is absent outside git" first_lines_are \
-    "$SB/draw-detached" "ctx: --  |  [detached:$DETACHED_ID]  | stashed:0 untracked:1 modified:0 unstaged:0 unpushed:0" \
-    "$SB/draw-branch"   'ctx: --  |  [main]  | stashed:0 untracked:0 modified:0 unstaged:0 unpushed:0' \
-    "$SB/draw-outside"  'ctx: --'
+check "the git line names the commit on a detached HEAD, the branch on a branch, and is absent outside git" first_lines_are \
+    "$SB/draw-detached" "ctx: -- / \$... / [detached:$DETACHED_ID]  | stashed:0 untracked:1 modified:0 unstaged:0 unpushed:0" \
+    "$SB/draw-branch"   'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:0 unstaged:0 unpushed:0' \
+    "$SB/draw-outside"  'ctx: -- / $...'
 # One folder per working-tree state: modified counts staged and unstaged changes, unstaged only the ones not staged yet.
 for d in draw-staged draw-unstaged draw-both draw-mixed; do
     "$REAL_GIT" -C "$SB" init -q -b main "$d"
@@ -1895,10 +2092,10 @@ done
 ( cd "$SB/draw-mixed" && "$REAL_GIT" mv moved.txt renamed.txt && rm gone.txt && "$REAL_GIT" rm -q dropped.txt \
     && printf 'two\n' >> twice.txt && "$REAL_GIT" -c core.autocrlf=false add twice.txt && printf 'three\n' >> twice.txt )
 check "modified counts staged and unstaged changes; unstaged counts the unstaged ones, a file staged then edited again in both" first_lines_are \
-    "$SB/draw-staged"   'ctx: --  |  [main]  | stashed:0 untracked:0 modified:1 unstaged:0 unpushed:0' \
-    "$SB/draw-unstaged" 'ctx: --  |  [main]  | stashed:0 untracked:0 modified:1 unstaged:1 unpushed:0' \
-    "$SB/draw-both"     'ctx: --  |  [main]  | stashed:0 untracked:0 modified:2 unstaged:1 unpushed:0' \
-    "$SB/draw-mixed"    'ctx: --  |  [main]  | stashed:0 untracked:0 modified:4 unstaged:2 unpushed:0'
+    "$SB/draw-staged"   'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:1 unstaged:0 unpushed:0' \
+    "$SB/draw-unstaged" 'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:1 unstaged:1 unpushed:0' \
+    "$SB/draw-both"     'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:2 unstaged:1 unpushed:0' \
+    "$SB/draw-mixed"    'ctx: -- / $... / [main]  | stashed:0 untracked:0 modified:4 unstaged:2 unpushed:0'
 
 echo "status line (the project carries orion's copy; the computer's copy takes the newest only on the person's word)"
 # A computer of its own (HOME) and a source repository of its own, each commit of which is a release: release <n> is

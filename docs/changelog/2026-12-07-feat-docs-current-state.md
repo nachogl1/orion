@@ -1,0 +1,1 @@
+The README, the guide, the run-book, the PRD and the repo's CLAUDE.md now describe how orion works today (four-line status bar, the branch questions at install, who merges a story, a harvest that never codes, the quoted delete commands), so readers stop following old rules.
