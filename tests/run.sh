@@ -1660,6 +1660,9 @@ check "no skill tells an agent to restore a missing orion file with update --for
     eval '! grep -rIqE "update --force|init --force --yes|orion update\` restores|orion update restores" "$REPO/skills"'
 check "every skill marker ends in a newline (a project lint may require one)" eval 'ls "$P"/.claude/skills/*/.orion-managed >/dev/null && [ -z "$(for m in "$P"/.claude/skills/*/.orion-managed; do [ "$(tail -c1 "$m" | od -An -c | tr -d " ")" = "\n" ] || echo "$m"; done)" ]'
 check "init writes no test-copies row: nothing sizes the suite's parallel workers" eval '! grep -qiE "test copies|<copies>" "$P/CLAUDE.md"'
+# The starter's dev server row says what the baseline's last section says of it: the QA pass needs it.
+DEV_SERVER_WORDS='how to start the product; the QA pass needs it'
+check "the starter's dev server row says the QA pass needs it, in the baseline's words" eval 'tr "\n" " " < "$REPO/baselines/BASE_CLAUDE.md" | grep -qF "dev server ($DEV_SERVER_WORDS)" && grep -E "^\| Dev server \(" "$P/CLAUDE.md" | grep -qF "$DEV_SERVER_WORDS" && ! grep -qF "review surface" "$P/CLAUDE.md"'
 check "the starter's slots are flagged as unfilled" eval 'bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; grep -q "WARN  claude-md-slots" "$SB/out"'
 # The key words verify finds each commands-table row by (COMMAND_ROW_KEYS in orion.sh) against the starter's rows: each
 # key word is in exactly one row's label (a note in brackets left out), every row has one, and an optional row
@@ -1716,6 +1719,18 @@ orion_verify_proposes_missing_rows() {
     done
 }
 check "orion-verify proposes a missing row with its source, adds it only on a yes, offers a rename on a false warning and offers to delete a row orion no longer reads" orion_verify_proposes_missing_rows
+# orion-verify fixes every FAIL from its table, so every FAIL id verify can print has a row there (the id in backticks).
+orion_verify_has_a_row_for_every_fail() {
+    local ids table id missing=0
+    ids="$(grep -oE 'v_fail [a-z][a-z-]*' "$ORION" | cut -d' ' -f2 | sort -u)"
+    [ -n "$ids" ] || { echo "    no v_fail id found in orion.sh"; return 1; }
+    table="$(awk '/^\| Finding \| Fix \|/{on=1} on&&!/^\|/{exit} on' "$REPO/skills/orion-verify/SKILL.md")"
+    for id in $ids; do
+        case "$table" in *"\`$id\`"*) ;; *) echo "    orion-verify's FAIL table has no row for $id"; missing=1 ;; esac
+    done
+    return "$missing"
+}
+check "every FAIL id verify can print has a row in orion-verify's fix table" orion_verify_has_a_row_for_every_fail
 cp "$P/CLAUDE.md" "$SB/starter.md"; printf '%s\n\n| One test | `dotnet test --filter <test-name>` |\n| Test copies | `-n <copies>` |\n- Branches: `feat/<N>-<slug>`.\n' "$IMPORT" > "$P/CLAUDE.md"
 check "a <placeholder> inside a real command is not a slot" eval 'bash "$ORION" verify --project "$P" >"$SB/out" 2>&1; ! grep -q "claude-md-slots" "$SB/out"'
 printf '%s\n\n| One test | `dotnet test` |\n| Test copies (how the full suite takes `<copies>` parallel workers) | `TBD` |\n' "$IMPORT" > "$P/CLAUDE.md"
@@ -1899,6 +1914,22 @@ awk '{printf "%s\r\n", $0}' "$P/.claude/orion/.orion-manifest" > "$SB/m" && mv "
 check "uninstall with Windows line endings in the manifest removes everything" eval 'bash "$ORION" uninstall --project "$P" --yes >"$SB/out" 2>&1 && [ ! -e "$P/.claude/orion" ]'
 
 echo "status line drawing (the script fed a fake stdin JSON, colours stripped)"
+# The month-to-date cost tool runs at one exact version, never whatever the registry serves that day: every call
+# through npx in the status line, init's cache warm-up and the status line's README names ccusage@<x.y.z>, the same one.
+COST_TOOL_FILES="baselines/statusline/statusline.sh orion.sh baselines/statusline/README.md"
+cost_tool_pinned_once() {
+    local f calls versions
+    for f in $COST_TOOL_FILES; do
+        calls="$(grep -oE 'npx [^|]*ccusage[^ `]*' "$REPO/$f")"
+        case "$f" in *.sh) [ -n "$calls" ] || { echo "    $f never calls the cost tool"; return 1; } ;; esac
+        [ -z "$calls" ] || ! printf '%s\n' "$calls" | grep -vqE 'ccusage@[0-9]+\.[0-9]+\.[0-9]+$' \
+            || { echo "    $f calls the cost tool with no exact version: $(printf '%s' "$calls" | tr '\n' ' ')"; return 1; }
+    done
+    versions="$(cd "$REPO" && grep -ohE 'ccusage@[0-9]+\.[0-9]+\.[0-9]+' $COST_TOOL_FILES | sort -u)"
+    [ "$(printf '%s\n' "$versions" | wc -l | tr -d ' ')" = 1 ] \
+        || { echo "    the cost tool's versions differ: $(printf '%s' "$versions" | tr '\n' ' ')"; return 1; }
+}
+check "the cost tool runs at one exact version, the same in the status line, init's warm-up and the README" cost_tool_pinned_once
 # A HOME of its own keeps the script's caches in the sandbox; the fake npx keeps its cost refresh off the network.
 ESC="$(printf '\033')"
 sl_second_line() {  # json: the status line's last line (the folder) for that stdin

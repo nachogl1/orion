@@ -1,0 +1,1 @@
+The status line's cost tool runs at one pinned version, /orion-verify fixes every failure verify can print, the starter's dev server row says the QA pass needs it, and /orion check relays what its message says.
