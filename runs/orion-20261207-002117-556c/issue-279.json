@@ -1,0 +1,43 @@
+{
+  "run_id": "orion-20261207-002117-556c",
+  "issue": 279,
+  "title": "clear-git-resources: quote every name in the scanner's delete commands so the shell reads it as plain text",
+  "login": "nachogl1",
+  "started_at": null,
+  "finished_at": "2026-12-07T00:37:12Z",
+  "outcome": "merged",
+  "pr": 282,
+  "summary": "The scanner behind the stale-branch sweep now puts every branch name, remote name and path in its printed delete commands through one single-quote helper, so a name holding shell syntax is read as plain text; a suite check deletes a branch named with a command substitution and a quote and proves nothing else ran.",
+  "agents": [
+    {
+      "name": "dev-279",
+      "model": null,
+      "tokens_total": 144914,
+      "tokens_source": "tool"
+    },
+    {
+      "name": "review-279-r1",
+      "model": null,
+      "tokens_total": 115320,
+      "tokens_source": "tool"
+    }
+  ],
+  "phases": {
+    "qa_seconds": 0,
+    "dev_seconds": null,
+    "review_seconds": null,
+    "ci_seconds": null
+  },
+  "rounds": {
+    "review": 1,
+    "ci": 1
+  },
+  "friction": [
+    "the full suite could not run locally (the WSL has no usable Linux distribution and the suite under Git Bash takes about 40 minutes), so the pull request opened as a draft and CI was the only full-suite run",
+    "orion is not installed in its own repository, so /dev-next could not be invoked; its phases were followed by hand from the reference files"
+  ],
+  "lessons_learned": [
+    "When a rule is quoted across skills, grep every copy before editing."
+  ],
+  "deferred": []
+}

@@ -1,0 +1,26 @@
+{
+  "run_id": "orion-20261207-002117-556c",
+  "issue": 279,
+  "title": "clear-git-resources: quote every name in the scanner's delete commands so the shell reads it as plain text",
+  "login": "nachogl1",
+  "pr": 282,
+  "merged_at": "2026-12-07T00:37:12Z",
+  "merge_commit": "6cd13a0976050a3bbbd71e9032c0e38141591f2d",
+  "seam": "skills/clear-git-resources/scripts/",
+  "story": "Before this story the stale-branch sweep printed delete commands with names inside double quotes, so a branch whose name held shell syntax could run other commands. Every name and path in a printed command is now quoted so it is read literally, and paths with a space still work.",
+  "checks": [
+    {
+      "key": "skills/clear-git-resources/scripts/delete-commands",
+      "criterion": "A branch named with shell syntax is deleted by its printed command with no other effect",
+      "steps": "In a throw-away repository, create a merged branch whose name holds a dollar-parenthesis command substitution and a single quote. Run the clear-git-resources sweep. Run the delete command it prints for that branch.",
+      "expected": "The branch is gone and no other command ran (no extra file or output from the substitution)."
+    },
+    {
+      "key": "skills/clear-git-resources/scripts/delete-commands-spaces",
+      "criterion": "A worktree path with a space still works in its printed command",
+      "steps": "In a throw-away repository, add a worktree in a folder whose name holds a space and remove it by merging its branch. Run the sweep and run the printed command for that worktree.",
+      "expected": "The worktree is removed without an error."
+    }
+  ],
+  "no_qa_reason": null
+}

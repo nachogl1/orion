@@ -1,0 +1,44 @@
+{
+  "run_id": "orion-20261207-002117-556c",
+  "issue": 281,
+  "title": "Four small fixes: pinned cost tool, starter dev server label, verify repair rows, check wording",
+  "login": "nachogl1",
+  "started_at": null,
+  "finished_at": "2026-12-07T00:47:57Z",
+  "outcome": "merged",
+  "pr": 284,
+  "summary": "The status line and its cache warm-up now call the month-to-date cost tool at one exact pinned version, the starter CLAUDE.md says the QA pass needs the dev server, /orion-verify has a repair row for every FAIL that verify can print, and /orion's check no longer says every message means a newer orion; the check also prints nothing under update mode off, even when forced.",
+  "agents": [
+    {
+      "name": "dev-281",
+      "model": null,
+      "tokens_total": 179066,
+      "tokens_source": "tool"
+    },
+    {
+      "name": "review-281-r1",
+      "model": null,
+      "tokens_total": 137710,
+      "tokens_source": "tool"
+    }
+  ],
+  "phases": {
+    "qa_seconds": 0,
+    "dev_seconds": null,
+    "review_seconds": null,
+    "ci_seconds": null
+  },
+  "rounds": {
+    "review": 1,
+    "ci": 1
+  },
+  "friction": [
+    "the full suite could not run locally (the WSL has no usable Linux distribution and the suite under Git Bash takes about 40 minutes), so the pull request opened as a draft and CI was the only full-suite run",
+    "orion is not installed in its own repository, so /dev-next could not be invoked; its phases were followed by hand from the reference files",
+    "issue #281: the reviewer found that the check sub-command prints nothing under update mode off even when forced, which the first wording missed; fixed after the review"
+  ],
+  "lessons_learned": [
+    "Open the pull request as a draft and let CI be the suite evidence when no fast local runner exists."
+  ],
+  "deferred": []
+}

@@ -1,0 +1,65 @@
+{
+  "run_id": "orion-20261207-002117-556c",
+  "issue": 278,
+  "title": "dev-next: text on a story binds the agent only when someone with write access wrote it",
+  "login": "nachogl1",
+  "started_at": null,
+  "finished_at": "2026-12-07T13:17:26Z",
+  "outcome": "merged",
+  "pr": 285,
+  "summary": "The dev agent and the reviewer now follow a story comment only when its authorAssociation is owner, member or collaborator, the review-spawn re-read applies the same test, the preflight asks the person before taking a story opened by anyone else, and ignored text is one friction line in the run report; a suite check proves the rule is stated in all three files.",
+  "agents": [
+    {
+      "name": "dev-278",
+      "model": null,
+      "tokens_total": 149494,
+      "tokens_source": "tool"
+    },
+    {
+      "name": "review-278-r1",
+      "model": null,
+      "tokens_total": 131316,
+      "tokens_source": "tool"
+    }
+  ],
+  "phases": {
+    "qa_seconds": 0,
+    "dev_seconds": null,
+    "review_seconds": null,
+    "ci_seconds": null
+  },
+  "rounds": {
+    "review": 1,
+    "ci": 1
+  },
+  "friction": [
+    "the full suite could not run locally (the WSL has no usable Linux distribution and the suite under Git Bash takes about 40 minutes), so the pull request opened as a draft and CI was the only full-suite run",
+    "orion is not installed in its own repository, so /dev-next could not be invoked; its phases were followed by hand from the reference files"
+  ],
+  "lessons_learned": [
+    "When a rule is quoted across skills, grep every copy before editing."
+  ],
+  "deferred": [
+    {
+      "severity": "medium",
+      "area": "skills/dev-next/",
+      "what": "The person's yes to an outsider-opened story covers the body as read at preflight; the author can still rewrite the acceptance criteria during the run.",
+      "why": "Out of scope for this issue; closing it needs a re-read or a lock of the body, a later story.",
+      "owner": "unowned — next harvest"
+    },
+    {
+      "severity": "medium",
+      "area": "skills/dev-next/",
+      "what": "The texts say write access, but the member and collaborator author roles also cover organisation members and read-only collaborators, so text from such a person would bind.",
+      "why": "Tightening the check or the wording needs a later story.",
+      "owner": "unowned — next harvest"
+    },
+    {
+      "severity": "medium",
+      "area": "skills/dev-quick/",
+      "what": "/dev-quick can label and hand over an outsider's existing open issue with the promise that /dev-next asks nothing, while /dev-next now asks about it and recommends leaving it alone.",
+      "why": "The fix is in another skill's seam, outside this story.",
+      "owner": "unowned — next harvest"
+    }
+  ]
+}

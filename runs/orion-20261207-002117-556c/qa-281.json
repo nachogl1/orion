@@ -1,0 +1,38 @@
+{
+  "run_id": "orion-20261207-002117-556c",
+  "issue": 281,
+  "title": "Four small fixes: pinned cost tool, starter dev server label, verify repair rows, check wording",
+  "login": "nachogl1",
+  "pr": 284,
+  "merged_at": "2026-12-07T00:47:57Z",
+  "merge_commit": "4e37b2d3a10507c3122128c7bf541e3a61e3b7d7",
+  "seam": "orion.sh (starter and status line warm-up), baselines/statusline/, skills/orion-verify/, skills/orion/",
+  "story": "Before this story the status line ran its cost tool through npx with no version, the starter CLAUDE.md said the dev server was for reviews, /orion-verify had no row for four failures verify can print, and /orion described every check message as a newer orion. The tool is now pinned, the starter names the QA pass, every failure has a repair row and the check wording says it relays what the message says.",
+  "checks": [
+    {
+      "key": "orion.sh/starter-dev-server",
+      "criterion": "A new project's CLAUDE.md names the QA pass as the reason for the dev server row",
+      "steps": "Run orion init against a throw-away project with no CLAUDE.md. Open the new CLAUDE.md and read the dev server row of the commands table.",
+      "expected": "The row says the QA pass needs the dev server, not the review."
+    },
+    {
+      "key": "baselines/statusline/cost-tool-version",
+      "criterion": "The status line calls its cost tool at one exact version",
+      "steps": "Open the status line script and the orion script in a project with orion installed and search both for the cost tool call.",
+      "expected": "Both name the same exact version and neither calls it without one."
+    },
+    {
+      "key": "skills/orion-verify/fail-rows",
+      "criterion": "Every failure verify can print has a repair row in /orion-verify",
+      "steps": "Run orion verify in a project with a missing CLAUDE.md. Then read /orion-verify's table for the failure it printed.",
+      "expected": "The failure id has a row saying how it is repaired."
+    },
+    {
+      "key": "skills/orion/check-wording",
+      "criterion": "/orion's check does not say every message means a newer orion",
+      "steps": "Read the check row of /orion's skill text.",
+      "expected": "It says the message is relayed as written and update is offered only when it names a newer orion."
+    }
+  ],
+  "no_qa_reason": null
+}

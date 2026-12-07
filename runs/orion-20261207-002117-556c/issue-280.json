@@ -1,0 +1,50 @@
+{
+  "run_id": "orion-20261207-002117-556c",
+  "issue": 280,
+  "title": "The issue decides who merges a story; harvest hands fixes to dev-quick",
+  "login": "nachogl1",
+  "started_at": null,
+  "finished_at": "2026-12-07T01:01:57Z",
+  "outcome": "merged",
+  "pr": 283,
+  "summary": "The mandatory rules now say a story's pull request is merged by the agent whatever it touches and a story a person must merge is needs-human; /harvest no longer writes code (a fix now goes to /dev-quick, bigger work becomes a ticket), never edits orion-owned files, and the update note says conflicts in the project's CLAUDE.md are listed and fixed in a separate pull request.",
+  "agents": [
+    {
+      "name": "dev-280",
+      "model": null,
+      "tokens_total": 225153,
+      "tokens_source": "tool"
+    },
+    {
+      "name": "review-280-r1",
+      "model": null,
+      "tokens_total": 164607,
+      "tokens_source": "tool"
+    },
+    {
+      "name": "review-280-r2",
+      "model": null,
+      "tokens_total": 152301,
+      "tokens_source": "tool"
+    }
+  ],
+  "phases": {
+    "qa_seconds": 0,
+    "dev_seconds": null,
+    "review_seconds": null,
+    "ci_seconds": null
+  },
+  "rounds": {
+    "review": 2,
+    "ci": 1
+  },
+  "friction": [
+    "the full suite could not run locally (the WSL has no usable Linux distribution and the suite under Git Bash takes about 40 minutes), so the pull request opened as a draft and CI was the only full-suite run",
+    "orion is not installed in its own repository, so /dev-next could not be invoked; its phases were followed by hand from the reference files",
+    "issue #280: the first review round found three blocking problems (a stale install notice, fix-now items that could be lost when the harvest pull request stops, three sentences contradicting the PRD-edit-on-yes rule), which cost a second review round"
+  ],
+  "lessons_learned": [
+    "When a rule is quoted across skills, grep every copy before editing."
+  ],
+  "deferred": []
+}

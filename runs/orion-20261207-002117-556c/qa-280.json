@@ -1,0 +1,32 @@
+{
+  "run_id": "orion-20261207-002117-556c",
+  "issue": 280,
+  "title": "The issue decides who merges a story; harvest hands fixes to dev-quick",
+  "login": "nachogl1",
+  "pr": 283,
+  "merged_at": "2026-12-07T01:01:57Z",
+  "merge_commit": "0ab74817f91e3cd22d269751b20dd789424adc27",
+  "seam": "baselines/BASE_CLAUDE.md, skills/harvest/",
+  "story": "Before this story the rules said a person merges any pull request touching the PRD or the project rules while the dev skill merged stories on green, and /harvest could edit code and orion's own skill files. Now the issue decides who merges a story, /harvest hands every fix to /dev-quick or a ticket and never edits orion-owned files, and the post-update rule matches /orion.",
+  "checks": [
+    {
+      "key": "skills/harvest/fix-now-route",
+      "criterion": "A fix-now item in a harvest goes to /dev-quick or becomes a ticket",
+      "steps": "In a project with orion installed and dev-quick present, run /harvest on a report with one fix-now item. Choose to fix it now.",
+      "expected": "The harvest hands the item to /dev-quick and its own pull request holds no code change."
+    },
+    {
+      "key": "skills/harvest/orion-owned-files",
+      "criterion": "A harvest never edits a file orion owns",
+      "steps": "In a project with orion installed, run /harvest on a report holding a lesson about an orion skill.",
+      "expected": "No orion-managed skill file or .claude/orion file is edited; the lesson comes back as ready-made text for orion and in the closing table."
+    },
+    {
+      "key": "baselines/BASE_CLAUDE.md/who-merges",
+      "criterion": "A story's pull request is merged by the agent whatever it touches",
+      "steps": "Read the Who merges section of the rules file installed in a project.",
+      "expected": "It says an agent merges a story's pull request whatever it touches and a story a person must merge is needs-human."
+    }
+  ],
+  "no_qa_reason": null
+}

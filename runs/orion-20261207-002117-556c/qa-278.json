@@ -1,0 +1,26 @@
+{
+  "run_id": "orion-20261207-002117-556c",
+  "issue": 278,
+  "title": "dev-next: text on a story binds the agent only when someone with write access wrote it",
+  "login": "nachogl1",
+  "pr": 285,
+  "merged_at": "2026-12-07T13:17:26Z",
+  "merge_commit": "7a8e510339698d0e6e8747c999d1f7f218f741e9",
+  "seam": "skills/dev-next/",
+  "story": "Before this story a Harvest comment or a Decisions section on a story bound an unattended run whoever wrote it. Now only text from an owner, member or collaborator binds the dev agent and the reviewer, a story opened by anyone else is not taken without the person's word, and ignored text is named in the run report.",
+  "checks": [
+    {
+      "key": "skills/dev-next/binding-text",
+      "criterion": "A comment from an outsider on a story is ignored and reported",
+      "steps": "In a repository with orion installed, take a story where a non-collaborator account left a comment headed Harvest of with an instruction. Run /dev-next on it.",
+      "expected": "The agent does not follow the comment and the run report has one friction line naming the issue and the comment's author association."
+    },
+    {
+      "key": "skills/dev-next/outsider-story",
+      "criterion": "A story opened by an outsider is not taken without the person's word",
+      "steps": "Label a story opened by a non-collaborator account agent-ready. Start /dev-next.",
+      "expected": "It stops in the first touchpoint and asks the person before taking the story, recommending leaving it alone."
+    }
+  ],
+  "no_qa_reason": null
+}
