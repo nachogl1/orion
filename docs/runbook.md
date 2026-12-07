@@ -114,6 +114,8 @@ What a person sees orion do in a project, and what to do about it.
   even when every commit on it is already on the default branch. It is the `releaseBranch` named in
   `.claude/orion/config.json`; an install from before that key counts `main` as the release branch whenever the
   default branch is another one. A one-branch project sees no change.
+- Every branch name and path in a delete command it prints sits in single quotes, so a name holding spaces or shell
+  characters is read as plain text and the command deletes only what it names.
 
 ## When `/orion-verify` lists a skill that is not in the project
 

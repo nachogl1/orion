@@ -56,7 +56,7 @@ branch**, `main`, which moves only at a **release**: on the owner's word, an age
 request listing the changelog one-liners added since the last release, and merges it with a merge commit once every
 check is green (so the next release merges cleanly). orion carries one **version number** in three parts,
 `major.minor.patch`, starting at `2.0.0`. Nobody sets it by hand: after a release that changes what a project receives
-(`skills/`, `baselines/`, `orion.sh`), the release job reads the Conventional Commit type of every pull request the
+(`skills/`, `baselines/`, `mods/`, `orion.sh`), the release job reads the Conventional Commit type of every pull request the
 release carries and tags one next version `v<major.minor.patch>`, sized by the biggest: any `!` after a type raises
 the first part, else any `feat` the middle part, else the last part. Every project picks the release up with `orion
 update`; the guide page publishes from `main`, so it changes only at a release. The version lives only in the release
@@ -180,7 +180,9 @@ The loop, from idea to checked software:
   code change in chat.
 - `dev-next` — the engine: picks the next free story, claims it, builds it in a worktree, has a fresh agent review it,
   merges on green CI, closes it, writes the run report and QA record, and counts what is due. It merges the default branch
-  before its gate and checks it is not behind right before merging;
+  before its gate and checks it is not behind right before merging. Text on a story binds it only when an owner, member
+  or collaborator of the repository wrote it: any other comment is ignored and named in the run report, and a story
+  opened by anyone else is asked about first;
   it names every sub-agent with the issue number and writes its terminal, step and sub-agents into its in-flight
   entry. A run that gives up keeps its assignee: a technical
   failure stays `agent-ready`, a real question becomes `needs-human`, and the runner resumes with `/dev-next #<N>`.
@@ -189,19 +191,23 @@ The loop, from idea to checked software:
   left out is drawn faded) or another repository's issues.
 - `harvest` — works through the run reports with the person and turns what matters into as few tickets as possible:
   each note rated high, medium or low by fixed tests, high and medium groups first with one three-line question each,
-  then every low note in one closing question.
+  then every low note in one closing question. It never changes code: a note to fix now is handed to `dev-quick` (a
+  ticket when `dev-quick` cannot run), and anything bigger becomes a ticket for `dev-next`. It never edits a file orion
+  owns: a lesson for orion itself is handed to the person as text to send to orion.
 - `harvest-qa` — drives the QA records against the default branch, one agent at a time, shows the person each failure reproduced
   twice with its importance, and files a `bug` only for the ones the person chooses.
 - `reconcile` — finds drift between the PRDs, their pending ADRs, the issues and the default branch (a later-tier story free
   while an earlier tier is open included), fixes each item with the person, and folds pending ADRs into the PRD.
 - `clear-git-resources` — lists stale worktrees, branches and leftover files, deletes the person's own stale ones whose
-  work cannot be lost, asks before deleting anyone else's, and never touches unmerged work or the audit and QA resources.
+  work cannot be lost, asks before deleting anyone else's, and never touches unmerged work, the default and release
+  branches, or the audit and QA resources. Every name and path in the delete commands it prints is single-quoted.
 
 Around the loop:
 
-- `orion` — status, check, update and uninstall from inside a session.
+- `orion` — status, check, update, repair and uninstall from inside a session.
 - `orion-verify` — runs `verify`, fixes the `FAIL`s in orion's own files, reviews the project's `CLAUDE.md`, skills,
-  settings and the person's own rules file against the baseline, runs every `VERIFY.md`, and asks before touching anything the project owns:
+  settings and the person's own rules file against the baseline, runs every `VERIFY.md`, lists every skill the
+  project's `CLAUDE.md` relies on that is not installed in the project, and asks before touching anything the project owns:
   filling each `TBD` command and each missing commands-table row from the project's own files (CI first; never run to test it; a false warning gets the offer to rename the row's label), listing every ADR with an unknown status line with the offer to fix it, moving a folder the
   baseline names to where it expects it (no path override), and the `.gitignore` lines that let orion reach the team.
 - `handoff` — packs a conversation into a handoff document saved outside the workspace, secrets redacted.
@@ -227,8 +233,13 @@ Around the loop:
   stays `pending`, the PRD plus its pending ADRs are the product truth, and `/reconcile` folds them in with the person.
   Decisions taken during a PRD split still go to the PRD.
 - An agent merges every pull request it makes once its checks are green (never on red or pending, "no checks
-  reported" counts as red, squash, delete the branch), except one touching the PRD, an ADR, the UX prototype or the
-  project's `CLAUDE.md`, or an `outside-change` one: a person merges those.
+  reported" counts as red, squash, delete the branch). The issue decides who merges a story: the agent merges a
+  story's pull request whatever it touches; a story a person must merge is labelled `needs-human`, says so in its last
+  comment, and no agent builds it. The pull requests of the skills a person runs (a harvest, a QA pass, a reconcile, a
+  plan, a PRD split, an orion update) and one made by hand still go to a person when they touch the PRD, an ADR, the
+  UX prototype or the project's `CLAUDE.md`. Only the other repository's own reviewer merges an
+  `outside-change` one. A fresh agent reviews every pull request with a code change; one with no code change (logs, bookmarks,
+  documents, an orion update) needs no reviewer.
 
 ### The audit, harvest, QA and reconcile loop
 
@@ -257,8 +268,9 @@ Around the loop:
   later map of its own.
 - **A `check` that prints on success, fails a session start, or edits anything the project owns.**
 - **Updates that touch** the project's `CLAUDE.md`, `config.json`, unmarked skills or unrelated settings.
-- **An agent merging** a pull request that touches the PRD, an ADR, the UX prototype or the project's `CLAUDE.md`,
-  or an `outside-change` one; rebasing, stashing or force-pushing in any skill.
+- **An agent merging** a pull request of a skill a person runs, or one made by hand, that touches the PRD, an ADR,
+  the UX prototype or the project's `CLAUDE.md` (a story's pull request merges whatever it touches), or any
+  `outside-change` one; rebasing, stashing or force-pushing in any skill.
 - **A hosted service, server or deploy target.** orion runs nothing; it deploys nowhere.
 - **Running `orion init` against this checkout.** This repository imports `baselines/BASE_CLAUDE.md` directly.
 
@@ -275,7 +287,7 @@ A change to orion is done when all of these hold:
 - **The `check` contract holds:** silent on success, exit 0 on every failure, at most one JSON line.
 - **The personal rules hold:** every clause of `GLOBAL_CLAUDE.md` carries a valid version note, and one changed
   against `origin/main` names the newest released version plus `+`; `check` offers the discussion without a
-  section or with a newer clause, never under `off`, at most once a day, and never writes `~/.claude/CLAUDE.md`
+  section or with a newer clause, never under `off`, once per clause version per computer, and never writes `~/.claude/CLAUDE.md`
   (not under `auto`, not on `uninstall`); `verify` reports a missing project copy as a `FAIL`.
 - **`verify` on a fresh install** exits 0 with only the unfilled-slot warning.
 - **The version number holds:** it has three parts, `init` records it, a newer commit with no higher release tag is
@@ -286,8 +298,9 @@ A change to orion is done when all of these hold:
 - **Every pull request adds its own one-line file to `docs/changelog/`** (never a shared file, so parallel pull
   requests never conflict), and every edited Markdown file still renders.
 - **A shared block corrected in one skill is corrected in every copy** (`git grep` for each).
-- **Agents merge their own pull requests on green**, except one touching the PRD, an ADR, the UX prototype or
-  `CLAUDE.md`: a human merges those.
+- **Agents merge their own pull requests on green.** A story's pull request merges whatever it touches; a pull
+  request of a skill a person runs, or one made by hand, that touches the PRD, an ADR, the UX prototype or `CLAUDE.md`
+  is merged by a human.
 - **A mod is checked by hand** with `claude plugin validate`, `claude plugin test` and `tsc`, since they need Claude
   Code and do not run in CI.
 
@@ -301,7 +314,7 @@ A change to orion is done when all of these hold:
   marketplace under `~/.claude/`; the mod interface is early access and may change between Claude Code releases, so
   orion offers one mod at a time.
 - **No test framework.** The init/update/check/uninstall round trip is the suite; CI runs it on Ubuntu, and the
-  PowerShell parse on Windows.
+  PowerShell parse plus the suite's Windows part (`tests/run.sh --windows`) on Windows.
 - **Markdown for every skill**, `SKILL.md` as the entry point; longer skills add `references/`, `prompts/`,
   `README.md`, `PREREQUISITES.md`, `CHANGELOG.md` or `VERIFY.md`.
 - **Self-contained skills with intentional duplication.** A skill is copied standalone into a project, so shared

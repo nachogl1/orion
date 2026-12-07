@@ -193,7 +193,7 @@ aside.drawer.on{transform:none}
     <div class="features">
       <div class="feat"><div class="fi">✦</div><h3>Skills</h3><p>Ready-made abilities for every step of a project, from planning a big idea to re-testing finished work. Type <code>/</code> and a name.</p></div>
       <div class="feat"><div class="fi">§</div><h3>Working rules</h3><p>Mandatory good practice your project's <code>CLAUDE.md</code> imports. Your own facts stay in your file, and stay yours.</p></div>
-      <div class="feat"><div class="fi">▭</div><h3>Status bar <span class="opt">optional</span></h3><p>A one-line display at the bottom of the assistant with live time, cost and usage, set up per computer.</p></div>
+      <div class="feat"><div class="fi">▭</div><h3>Status bar <span class="opt">optional</span></h3><p>Four short lines at the bottom of the assistant with live time, cost and usage, set up per computer.</p></div>
     </div>
   </div>
 </header>
@@ -570,7 +570,7 @@ const NODES = {
 
   verify:{phase:"D", actor:"agent", touch:"sometimes", kicker:"Health check", title:"/orion-verify", cmd:"/orion-verify",
     sub:"Checks that your rules, orion's rules, the skills and the settings fit together.",
-    what:["Runs the mechanical checks and fixes what is mechanical.","Reviews CLAUDE.md, your skills and your personal rules file against orion's rules for gaps, duplicates and contradictions.","Proposes the build and test commands it finds in your project for every blank or missing one, so /dev-next can run.","Offers to move a folder the rules expect (such as docs/PRDs/) that your project keeps elsewhere.","Offers the exact .gitignore lines when orion's files would not reach your team.","Reports the rest in a few lines."],
+    what:["Runs the mechanical checks and fixes what is mechanical.","Reviews CLAUDE.md, your skills and your personal rules file against orion's rules for gaps, duplicates and contradictions.","Proposes the build and test commands it finds in your project for every blank or missing one, so /dev-next can run.","Lists every skill your CLAUDE.md relies on that is not in the project, and offers to copy it in or drop the reference.","Offers to move a folder the rules expect (such as docs/PRDs/) that your project keeps elsewhere.","Offers the exact .gitignore lines when orion's files would not reach your team.","Reports the rest in a few lines."],
     you:["Approve any change to something you own."], out:["A consistent setup."],
     rules:["Asks before touching anything the project or you own."]},
 

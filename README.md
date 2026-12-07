@@ -15,7 +15,7 @@ Once installed, it lives inside the project itself, so there is nothing for team
 
 - **Skills** – ready-made abilities for the everyday tasks of a software project, which the assistant can run on request.
 - **Working rules** – a set of mandatory good practices your project's own instructions file (`CLAUDE.md`) imports, so the assistant works the same careful way for everyone on the team. Your `CLAUDE.md` holds the facts that are specific to your project and stays yours.
-- **A status bar** (optional, per computer) – a one-line display at the bottom of the assistant that shows useful live information such as time, cost and usage while you work.
+- **A status bar** (optional, per computer) – four short lines at the bottom of the assistant that show useful live information such as time, cost and usage while you work.
 
 ## How the skills fit together
 
@@ -63,6 +63,8 @@ Before you save (commit) those files, open Claude Code in the project and type `
 Prefer to let the assistant do it? Open Claude Code in your project and say *"set up orion in this project"*. It shows you the same notice first and installs (with `--yes`) only once you agree.
 
 The status bar is not installed by default, because it is a personal setting rather than part of the project. If you want it, add `--statusline` to the end of the Mac/Linux command above, or answer *yes* when the installer asks.
+
+The installer also asks for two branches: the *development branch*, where daily work starts and merges, and the *release branch*, where the project deploys from. Press Enter to keep the current default branch for both, or add `--dev-branch <name>` and `--release-branch <name>` to the command. A development branch other than the current default becomes the repository's default branch on GitHub; orion changes no other setting there.
 
 ## Keeping it up to date
 
