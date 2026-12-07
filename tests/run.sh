@@ -489,6 +489,70 @@ harvest_guide_box_asks_by_importance() {
         || { echo "  the guide's /harvest box does not rate high, medium or low, ask by importance and merge on green"; return 1; }
 }
 check "the guide's /harvest box rates notes and names its merges" harvest_guide_box_asks_by_importance
+# Text of one file with every run of spaces and line breaks made one space, so a phrase split over lines still matches.
+flat_text() { tr -s ' \n' ' ' < "$1"; }
+# A guide page box, from its "  <name>:{" line to the next box.
+guide_box() { awk -v b="  $1:{" 'index($0, b) == 1 {on=1} on{print} on&&/^  [a-z]+:\{/&&index($0, b) != 1{exit}' "$REPO/docs/guide/index.html"; }
+# The issue decides who merges a story: the agent merges a story's pull request whatever it touches, a story a person
+# must merge is needs-human and no agent builds it; the skills a person runs keep the four paths a person merges.
+who_merges_lets_the_issue_decide() {
+    local rule p
+    rule="$(awk '/^- \*\*Who merges\.\*\*/{on=1; print; next} on&&/^- /{exit} on{print}' "$REPO/baselines/BASE_CLAUDE.md" | tr -s ' \n' ' ')"
+    for p in "the agent merges a story's pull request whatever it touches" 'labelled needs-human' 'no agent builds it' \
+             'pull requests of the skills a person runs'; do
+        printf '%s' "$rule" | grep -qF "$p" || { echo "  the baseline's Who merges does not say: $p"; return 1; }
+    done
+    guide_box merge | tr -s ' \n' ' ' | grep -qF 'whatever it touches' \
+        || { echo "  the guide's merge box does not say a story merges whatever it touches"; return 1; }
+}
+check "the issue decides who merges a story; the skills a person runs keep the paths a person merges" who_merges_lets_the_issue_decide
+# A pull request with no code change needs no fresh-agent review, and the rule names which ones those are.
+review_rule_exempts_no_code_pull_requests() {
+    flat_text "$REPO/baselines/BASE_CLAUDE.md" | grep -qF 'A pull request with no code change (logs, bookmarks, documents, an orion update) needs no reviewer' \
+        || { echo "  Definition of done does not exempt a pull request with no code change from review"; return 1; }
+}
+check "the review rule exempts a pull request with no code change and names them" review_rule_exempts_no_code_pull_requests
+# After an orion update, conflicts in the project's CLAUDE.md are listed with a proposed rewrite and fixed in a
+# separate pull request, as /orion's Ship an update step 5 says; never in the update's own commit.
+update_note_matches_ship_an_update() {
+    local note
+    note="$(awk '/^> /{print} /^## /{exit}' "$REPO/baselines/BASE_CLAUDE.md" | tr -s ' \n>' ' ')"
+    ! printf '%s' "$note" | grep -qF 'in the same commit' || { echo "  the baseline still fixes conflicts in the update's own commit"; return 1; }
+    printf '%s' "$note" | grep -qF 'proposed rewrite' && printf '%s' "$note" | grep -qF 'separate pull request' \
+        || { echo "  the baseline's note does not list each conflict with a proposed rewrite for a separate pull request"; return 1; }
+    flat_text "$REPO/skills/orion/SKILL.md" | grep -qF 'with a proposed rewrite. Never edit `CLAUDE.md` yourself in this pull request' \
+        || { echo "  /orion's Ship an update step 5 no longer lists conflicts with a proposed rewrite"; return 1; }
+}
+check "the baseline's note on an orion update matches /orion's Ship an update" update_note_matches_ship_an_update
+# The harvest writes no code: "fix now" goes to /dev-quick when it can run, else it becomes a ticket; its pull request
+# carries only the bookmark, the changelog file and rule edits. The baseline, CLAUDE.md, VERIFY.md and the guide agree.
+harvest_hands_fixes_to_dev_quick() {
+    local hv
+    hv="$(flat_text "$HV")"
+    printf '%s' "$hv" | grep -qF 'hands the item to `/dev-quick`' && printf '%s' "$hv" | grep -qF 'no gate command reads `TBD`' \
+        || { echo "  harvest does not hand a fix-now item to /dev-quick when no gate command reads TBD"; return 1; }
+    printf '%s' "$hv" | grep -qF 'This skill never changes code' || { echo "  harvest does not say it never changes code"; return 1; }
+    ! printf '%s' "$hv" | grep -qF '**Fix now** → make the change' || { echo "  harvest still makes the fix itself"; return 1; }
+    grep -qF '.claude/skills/dev-quick/SKILL.md' "$REPO/skills/harvest/VERIFY.md" || { echo "  harvest's VERIFY.md does not check that /dev-quick is installed"; return 1; }
+    flat_text "$REPO/baselines/BASE_CLAUDE.md" | grep -qF 'a note to fix now is handed to `/dev-quick`' \
+        || { echo "  the baseline's Harvesting paragraph does not hand fixes to /dev-quick"; return 1; }
+    grep -qF '`harvest` hands a note to fix now to `dev-quick`' "$REPO/CLAUDE.md" || { echo "  CLAUDE.md does not wire harvest to dev-quick"; return 1; }
+    guide_box harvest | grep -qF '/dev-quick' || { echo "  the guide's /harvest box does not hand fixes to /dev-quick"; return 1; }
+}
+check "harvest writes no code: a fix now goes to /dev-quick or becomes a ticket" harvest_hands_fixes_to_dev_quick
+# A rule edit never lands in a skill orion manages or under .claude/orion/: a lesson for the project goes into its own
+# CLAUDE.md or skills, a lesson for orion is ready-made text for the person to send, listed in the closing table.
+harvest_never_edits_orion_files() {
+    local hv
+    hv="$(flat_text "$HV")"
+    printf '%s' "$hv" | grep -qF '`.orion-managed`' && printf '%s' "$hv" | grep -qF '`.claude/orion/`' \
+        || { echo "  harvest does not keep rule edits out of orion's files"; return 1; }
+    printf '%s' "$hv" | grep -qF 'ready-made text to send to orion' && printf '%s' "$hv" | grep -qF 'Lessons for orion' \
+        || { echo "  harvest does not hand a lesson for orion to the person and list it in the closing table"; return 1; }
+    flat_text "$REPO/baselines/BASE_CLAUDE.md" | grep -qF 'never edits a file orion owns' \
+        || { echo "  the baseline does not say the harvest never edits a file orion owns"; return 1; }
+}
+check "harvest never edits orion's own files and says where each lesson goes" harvest_never_edits_orion_files
 
 echo "harvest-qa"
 HQ="$REPO/skills/harvest-qa/SKILL.md"

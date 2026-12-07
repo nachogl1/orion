@@ -67,6 +67,26 @@ What a person sees orion do in a project, and what to do about it.
   and the install still finishes. Change the names later with `bash .claude/orion/orion.sh branches --dev <name>
   --release <name>`.
 
+## When `/harvest` decides a note
+
+- **Fix now** no longer changes anything in the harvest's own pull request: each such note is handed to `/dev-quick`,
+  which files it as a story that `/dev-next` builds, reviews and merges. When `/dev-quick` is not installed, or a
+  gate command in `CLAUDE.md` still reads `TBD`, the note becomes a ticket instead.
+- The harvest's pull request holds only the bookmark, the changelog file and rule edits in the project's own
+  `CLAUDE.md` or own skills. It never edits orion's files (a skill carrying `.orion-managed`, anything under
+  `.claude/orion/`), since every update overwrites them: a lesson about orion itself is listed at the end under
+  **Lessons for orion**, as text to paste into an issue on orion's repository.
+
+## Who merges a story
+
+- The agent merges a story's pull request whatever it touches, `CLAUDE.md`, the PRD or an ADR included. A story you
+  want to merge yourself must be labelled `needs-human`, with that reason as its last comment: no agent builds it.
+- The pull requests of the skills you run (`/harvest`, `/harvest-qa`, `/reconcile`, `/wayfinder`, `/prd-to-tickets`,
+  an orion update) still wait for you when they touch the PRD, an ADR, the UX prototype or `CLAUDE.md`. One with no
+  code change (logs, bookmarks, documents, an orion update) gets no fresh-agent review.
+- After an orion update that changed the rules, the agent lists each line of your `CLAUDE.md` that now contradicts
+  them, with a proposed rewrite; the fix lands in a separate pull request, never in the update's own.
+
 ## At session start: GitHub's default branch is not the declared one
 
 - Every session refreshes this clone's idea of GitHub's default branch (`origin/HEAD`). When it differs from the

@@ -1,6 +1,6 @@
 ---
 name: harvest
-description: 'ORION - Work through the one pile agents leave behind — the audit reports on every developer''s audit branch, which hold three kinds of note (a product problem left for later, something that slowed a run down, a tip for the next run) — with the person running it, most important first: every note rated high, medium or low by fixed tests, notes about the same area grouped, one short three-line question per high group and then per medium group, the question of how many tasks in all, and every low note in one closing question. Every item is explained as if the person had never heard of the project, with its kind and how much it matters said out loud (the long explanation only on request), never proposing anything an open task already covers, and grouping what belongs together into as few tickets as possible. Nothing is filed or dropped without the person''s word. Its own pull request merges on green unless it touches the PRD, an ADR, the prototype or CLAUDE.md, which a person merges. Use when the user types /harvest, or when a /dev-next run ended with `Harvest due: run /harvest`.'
+description: 'ORION - Work through the one pile agents leave behind — the audit reports on every developer''s audit branch, which hold three kinds of note (a product problem left for later, something that slowed a run down, a tip for the next run) — with the person running it, most important first: every note rated high, medium or low by fixed tests, notes about the same area grouped, one short three-line question per high group and then per medium group, the question of how many tasks in all, and every low note in one closing question. Every item is explained as if the person had never heard of the project, with its kind and how much it matters said out loud (the long explanation only on request), never proposing anything an open task already covers, and grouping what belongs together into as few tickets as possible. Nothing is filed or dropped without the person''s word. It never changes code (a fix wanted now goes to /dev-quick) and never edits a file orion owns. Its own pull request merges on green unless it touches the PRD, an ADR, the prototype or CLAUDE.md, which a person merges. Use when the user types /harvest, or when a /dev-next run ended with `Harvest due: run /harvest`.'
 argument-hint: "(no arguments)"
 disable-model-invocation: true
 ---
@@ -13,6 +13,11 @@ disable-model-invocation: true
 A person runs this. It is never started by another skill: `/dev-next` only counts the pile and prints
 `Harvest due: run /harvest` when it reaches ten (the findings-left-for-later rule). Every decision below is the
 human's; this skill prepares, groups, recommends, and then does what was decided.
+
+**This skill never changes code.** A note the person wants fixed now is handed to `/dev-quick`, which files it as a
+story and builds it through `/dev-next` with a fresh review; anything bigger becomes a ticket. The harvest's own pull
+request carries only the bookmark, the changelog file and rule edits. **It never edits a file orion owns** (*Where a
+lesson goes*, below).
 
 Read the project's `CLAUDE.md` first. It overrides this file where they disagree.
 
@@ -171,9 +176,12 @@ team a backlog nobody drains, or an hour of a person's attention on things that 
    every low note, and the long explanation kept ready for when the person asks. Without them the human cannot
    decide, and the harvest turns into a lesson; with them, most groups take one answer.
 7. **Recommend a destination per group:**
-   - **Fix now** — small, safe, clear; goes in this harvest's pull request.
-   - **Rule change** — a line in the project's `CLAUDE.md`, a skill or a reference file; goes in this harvest's pull
-     request. The usual home for a slow-down or a tip.
+   - **Fix now** — small, safe, clear: this skill hands the item to `/dev-quick` (Phase 3, step 9), which ships it as
+     its own story. Only when `.claude/skills/dev-quick/` is installed and no gate command reads `TBD` in the
+     project's `CLAUDE.md`; otherwise the recommendation is a ticket. Never a change in this harvest's pull request.
+   - **Rule change** — a line in the project's `CLAUDE.md` or in one of the project's own skills; goes in this
+     harvest's pull request. The usual home for a slow-down or a tip. Never in a file orion owns (*Where a lesson
+     goes*): a lesson for orion itself is recommended as **a lesson for orion**, ready-made text the person sends.
    - **Ticket** — real work for later; one GitHub issue per group (or per set of groups merged in the question on how
      many tasks in all), written to
      `.claude/skills/dev-next/references/new-issue.md` (the body headings, `story` plus exactly one readiness label
@@ -244,10 +252,13 @@ git -C <main checkout> worktree add <wt root>/harvest-<yyyymmdd> -b feat/harvest
 `<wt root>` is `C:\wt` on Windows and `~/wt` elsewhere, unless the project's `CLAUDE.md` names another. Who merges
 the pull request depends on what it touches (*Who merges*, below).
 
-1. **Fix now** → make the change. **Rule change** → edit the rule file. Both in this pull request.
-2. **Ticket** → create the issue exactly as `.claude/skills/dev-next/references/new-issue.md` says — body file,
-   labels, native sub-issue, both blocker forms, verified with the read-back calls there — naming the audit runs the
-   items came from under `### References`. Once, after the last ticket is created or edited, if the project keeps
+1. **Rule change** → edit the rule file in this pull request: the project's `CLAUDE.md` or one of the project's own
+   skills, never a file orion owns (*Where a lesson goes*). **A lesson for orion** → nothing is changed: its text goes
+   in the closing table (step 10). **Fix now** → nothing is changed here: the item waits for step 9.
+2. **Ticket** (and every **fix now** item when `/dev-quick` cannot run here: `.claude/skills/dev-quick/` missing, or
+   a gate command in the project's `CLAUDE.md` reads `TBD`) → create the issue exactly as
+   `.claude/skills/dev-next/references/new-issue.md` says — body file, labels, native sub-issue, both blocker forms,
+   verified with the read-back calls there — naming the audit runs the items came from under `### References`. Once, after the last ticket is created or edited, if the project keeps
    a PRD, ask the PRD question: **"Should we update the PRD with this too?"**, followed by one line per ticket saying
    what changed and which PRD section it touches. "Yes" ships the PRD edit in this pull request, which a person then
    merges (*Who merges*).
@@ -270,8 +281,8 @@ the pull request depends on what it touches (*Who merges*, below).
    (previous `carried` entries that were decided drop out);
    `last_harvest` = today. Audit branches are never written to.
 6. **Run the gate** (the gate commands the project's `CLAUDE.md` lists: build → lint → typecheck → full suite) before
-   the pull request opens. A fix that turns it red is undone, and the human is asked what it becomes instead (a task,
-   or not this time); a new ticket asks the PRD question of step 2 again. The gate then runs again, and the pull
+   the pull request opens. A rule edit that turns it red is undone, and the human is asked what it becomes instead (a
+   task, or not this time); a new ticket asks the PRD question of step 2 again. The gate then runs again, and the pull
    request opens only on green.
 7. Add the harvest's own changelog file, `docs/changelog/<YYYY-MM-DD>-<branch>.md` (one line; every pull request carries one), then commit with
    Conventional Commits (`chore(harvest): …`), **never `git add -A`**, push, and open the pull request with the table
@@ -282,11 +293,30 @@ the pull request depends on what it touches (*Who merges*, below).
    never `--delete-branch` on a worktree). Red or still pending after the wait → say so and stop, naming the pull
    request first. One a person merges → it is not merged: tell the human, with its link, that it waits for their
    merge, and why.
+9. **Fix now → hand each item to `/dev-quick`**, one run per group, one after the other, once this harvest's pull
+   request is merged or waiting for the person: invoke the `dev-quick` skill with the group's problem and what was
+   decided, in plain words, and "found by the harvest of <date>" as where it came from. It files the story and
+   `/dev-next` builds, reviews and merges it; this skill writes nothing of it. A `/dev-quick` run that ends without
+   filing an issue (the change turned out not to be quick) → the item becomes a ticket, filed as step 2 says.
+10. **Close with the table** below, the one the pull request carries, with the issue each `/dev-quick` run filed, and
+    under it **Lessons for orion**: for each one, ready-made text the person can paste into an issue on orion's own
+    repository (the `source` in `.claude/orion/config.json`), saying what happened, the rule or skill it is about, and
+    the change proposed, in plain words and with no project, person or company name in it.
 
 ```
 | Group | Kind(s) and items | How much it matters | What it would touch | Decision | Where it went |
 |---|---|---|---|---|---|
 ```
+
+## Where a lesson goes
+
+orion overwrites its own files at every update, so a lesson written there is lost at the next one. A rule edit never
+lands in a skill folder carrying the `.orion-managed` marker or in any file under `.claude/orion/`:
+
+| The lesson is about | It goes to |
+|---|---|
+| This project: its commands, its code, its way of working | the project's own `CLAUDE.md`, or one of the project's own skills (a folder under `.claude/skills/` with no `.orion-managed` marker), in this harvest's pull request |
+| orion itself: one of its rules or one of its skills | nowhere in the project: it is handed to the person as ready-made text to send to orion, listed under **Lessons for orion** in the closing table (Phase 3, step 10) |
 
 ## Who merges
 
@@ -304,12 +334,13 @@ So, for the one pull request a harvest opens:
 
 | Pull request | Touches | Merged by |
 |---|---|---|
-| `chore(harvest): …` — the bookmark, the changelog file, and any fixes and rule edits outside the paths below | none of `docs/PRDs/`, `docs/ADRs/`, `docs/ux/prototypes/` or the project's `CLAUDE.md` | the harvest itself, on green, with `/dev-next`'s bar (Phase 3, step 8) |
-| `chore(harvest): …` — with a "yes" to the PRD question, a rule change in the project's `CLAUDE.md`, or a fix in an ADR or the prototype | any of those paths, beside the bookmark and the changelog file | **a person**; the bookmark waits with it |
+| `chore(harvest): …` — the bookmark, the changelog file, and any rule edits in the project's own skills | none of `docs/PRDs/`, `docs/ADRs/`, `docs/ux/prototypes/` or the project's `CLAUDE.md` | the harvest itself, on green, with `/dev-next`'s bar (Phase 3, step 8) |
+| `chore(harvest): …` — with a "yes" to the PRD question or a rule change in the project's `CLAUDE.md` | any of those paths, beside the bookmark and the changelog file | **a person**; the bookmark waits with it |
 
-A fix that would land in a repository this team does not own is never made here: it becomes a ticket carrying
-`outside-change` and `needs-human` (Phase 1, step 7). The harvest merges a pull request of the second row only on the
-person's explicit word for that one pull request, once its checks are green.
+The fixes handed to `/dev-quick` (Phase 3, step 9) are stories, not part of this pull request: `/dev-next` merges
+each one. A fix that would land in a repository this team does not own is never handed over: it becomes a ticket
+carrying `outside-change` and `needs-human` (Phase 1, step 7). The harvest merges a pull request of the second row
+only on the person's explicit word for that one pull request, once its checks are green.
 
 ## Rules
 
@@ -319,9 +350,11 @@ person's explicit word for that one pull request, once its checks are green.
 - **Nothing already tracked is shown.** An item an open task covers, or a merged story fixed, goes straight to the
   pull request table.
 - **Fewer tickets.** A single-item ticket needs a reason written in the issue body.
+- **No code, and no file orion owns.** A fix goes to `/dev-quick` or a ticket; a lesson goes where *Where a lesson goes*
+  says.
 - **Nothing dropped silently.** Drop is the human's word, recorded in the commit message.
-- **Nothing filed automatically.** Every ticket is the human's word, given in one of the questions or when a red fix
-  is undone.
+- **Nothing filed automatically.** Every ticket is the human's word, given in one of the questions or when a red rule
+  edit is undone.
 - **Kind and importance with every item.** The first words say which of the three kinds it is; one line says how much
   it matters and why. An item shown without both is not ready to ask.
 - **Assume no context.** Everyday words, short sentences, the product part explained before the problem in it, no

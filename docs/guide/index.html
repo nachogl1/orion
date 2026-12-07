@@ -484,7 +484,7 @@ const NODES = {
     ],
     you:["Nothing."],
     out:["One commit on main per story. The story closed."],
-    rules:["Never push to main: every change reaches main as a merged pull request.","Never merge on red or pending: \"no checks reported\" counts as red.","A run that gives up keeps the story assigned to its runner and agent-ready (needs-human only for a real question); resume it with /dev-next #<N>."]},
+    rules:["Never push to main: every change reaches main as a merged pull request.","Never merge on red or pending: \"no checks reported\" counts as red.","A run that gives up keeps the story assigned to its runner and agent-ready (needs-human only for a real question); resume it with /dev-next #<N>.","The issue decides who merges: a story merges whatever it touches; one a person must merge is needs-human, and no agent builds it."]},
 
   audit:{phase:"B", actor:"agent", touch:"none", kicker:"dev-next · 6", title:"Audit", gsub:"Leaves a report and a QA record.", sub:"Leaves a run report and a QA record, then counts what is due.",
     what:[
@@ -527,11 +527,12 @@ const NODES = {
       "Rates every note high, medium or low by fixed tests, and groups notes about the same part of the project, so they become one task, not many.",
       "Asks one short question per group, high first, then medium, in three plain lines: the problem, how much it matters, the suggestion. The long explanation only if you ask.",
       "Then asks how many tasks in all, and puts every low note in one last question: throw them all away, keep them all, or go through them one by one.",
-      "Ships the new tickets, any rule edits and the moved bookmark in one pull request, and merges itself on green unless it touches the PRD, an ADR, the prototype or CLAUDE.md, which you merge."
+      "Never changes code itself: each note you want fixed now goes to /dev-quick, which ships it as its own story (a ticket instead when /dev-quick cannot run).",
+      "Ships the moved bookmark and any rule edits in the project's own files in one pull request, and merges itself on green unless it touches the PRD or CLAUDE.md, which you merge."
     ],
-    you:["Decide every group: fix now, new task, add to an existing task, throw away, or not this time."],
+    you:["Decide every group: fix now, new task, add to an existing task, throw away, or not this time.","Send orion the lessons about orion itself: they come back to you as ready-made text."],
     out:["As few new tasks as possible, back in the backlog.","Rule improvements the runs taught."],
-    rules:["Nothing is filed or dropped without your word.","Run by a person, never by another skill."]},
+    rules:["Nothing is filed or dropped without your word.","Run by a person, never by another skill.","Never edits orion's own files: orion overwrites them at every update."]},
 
   reconcile:{phase:"C", actor:"both", touch:"always", kicker:"Learn · Drift", title:"/reconcile", cmd:"/reconcile",
     sub:"Checks that the PRDs, the issues and the code on main still tell one story.",
