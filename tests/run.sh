@@ -1361,7 +1361,7 @@ check "a folder with a recently changed file inside is kept" item_is root-recent
 check "unmerged work is kept, with no command" eval 'item_is br-unmerged "^mine-wip$" keep && ! awk -F"\t" '"'"'$3=="mine-wip" && $6!=""'"'"' "$SB/scan" | grep -q .'
 check "the audit worktree is kept, with its reason" eval 'item_is wt-protected "audit-dev$" keep && grep -q "^ITEM	wt-protected	.*audit-dev	.*audit/dev" "$SB/scan"'
 check "the QA worktree is kept, never offered" eval 'item_is wt-protected "qa-20000101-000000$" keep && ! grep -q "^ITEM	wt-[a-z]*	[^	]*qa-20000101-000000	[^	]*	[^	]*	." "$SB/scan"'
-check "no command in the scan touches an audit or qa branch" eval '! grep -q "branch -D \"audit/" "$SB/scan" && ! awk -F"\t" '"'"'$1=="ITEM" && $3 ~ /(^|\/)qa\// && $6!=""'"'"' "$SB/scan" | grep -q .'
+check "no command in the scan touches an audit or qa branch" eval '! grep -q "branch -D [\"'"'"']audit/" "$SB/scan" && ! awk -F"\t" '"'"'$1=="ITEM" && $3 ~ /(^|\/)qa\// && $6!=""'"'"' "$SB/scan" | grep -q .'
 check "the scanner counts worktrees" eval 'grep -q "^COUNT	.*worktrees=9 " "$SB/scan"'
 check "the summary counts auto, ask and keep" eval 'grep -q "^SUMMARY	auto=[0-9]* ask=[1-9][0-9]* keep=[1-9][0-9]*$" "$SB/scan"'
 set_cfg branchLimit 99; set_cfg worktreeLimit 9
@@ -1394,6 +1394,39 @@ mkdir -p "$P/.claude/orion" && printf '{\n  "developBranch": "develop",\n  "rele
 scan_release
 check "releaseBranch declared: that branch is kept with no command, local and remote" eval 'item_is br-protected "^stable$" keep && item_is rb-protected "^origin/stable$" keep && no_command_for stable && no_command_for origin/stable'
 check "and main, no longer the release branch, is classified like any other branch" item_is br-merged '^main$' ask
+
+echo "scanner: every name and path in a printed command is read as plain text, spaces included"
+# leak_mark leaves a mark when a shell runs it: a name or path holding it that runs it while the printed commands
+# run was not read as plain text. Every folder below holds a space; the names avoid characters Windows refuses.
+mkdir -p "$SB/leak-bin" && printf '#!/usr/bin/env bash\nprintf ran >> "%s"\n' "$SB/leaked" > "$SB/leak-bin/leak_mark" && chmod +x "$SB/leak-bin/leak_mark"
+QS="$SB/quote space"; QP="$QS/main checkout"; QW="$QS/wt root"; QB="$QS/remote.git"
+ODD='q-$(leak_mark)-`leak_mark`-'"'"'-x'          # a command substitution, a backtick and a quote character
+WT_BR='w-$(leak_mark)'"'"; WT_ODD="$QW/wt "'$(leak_mark)'" '"; WT_GONE="$QW/gone "'`leak_mark`'
+OLD_DIR="$QW/old "'$(leak_mark)'; OLD_FILE="$QW/old '"'$(leak_mark)'"'.log"
+mkdir -p "$QW" "$QS/cwd"
+"$REAL_GIT" init -q -b main "$QP" && "$REAL_GIT" -C "$QP" commit -q --allow-empty -m one
+"$REAL_GIT" init -q --bare "$QB" && "$REAL_GIT" -C "$QP" remote add origin "$QB"
+for b in "$ODD" "$WT_BR"; do
+    "$REAL_GIT" -C "$QP" checkout -q -b "$b" && "$REAL_GIT" -C "$QP" commit -q --allow-empty -m odd && "$REAL_GIT" -C "$QP" checkout -q main && "$REAL_GIT" -C "$QP" merge -q --no-ff --no-edit "$b"
+done
+"$REAL_GIT" -C "$QP" push -q origin main "$ODD" 2>/dev/null && "$REAL_GIT" -C "$QP" remote set-head origin main >/dev/null
+"$REAL_GIT" -C "$QP" worktree add -q "$WT_ODD" "$WT_BR"
+"$REAL_GIT" -C "$QP" worktree add -q --detach "$WT_GONE" && rm -rf "$WT_GONE"
+mkdir -p "$OLD_DIR" && : > "$OLD_FILE" && touch -t 200001010000 "$OLD_DIR" "$OLD_FILE"
+bash "$REPO/skills/clear-git-resources/scripts/scan.sh" --project "$QP" --wt-root "$QW" > "$SB/scan"
+awk -F'\t' '$1=="ITEM" && $6!="" { print $6 }' "$SB/scan" > "$SB/quote-cmds"
+run_printed() {  # runs every printed command the way the skill does, verbatim, from a folder of its own; 1 when any fails
+    local c rc=0
+    while IFS= read -r c; do ( cd "$QS/cwd" && PATH="$SB/leak-bin:$PATH" bash -c "$c" ) </dev/null >/dev/null 2>&1 || rc=1; done < "$SB/quote-cmds"
+    return $rc
+}
+check "the scan prints one command for each odd name: worktree, gone worktree, local and remote branch, folder, file" eval '[ "$(wc -l < "$SB/quote-cmds" | tr -d " ")" = 6 ]'
+check "every printed command runs" run_printed
+check "the odd branch is deleted, locally and on the remote" eval '! "$REAL_GIT" -C "$QP" show-ref -q --verify "refs/heads/$ODD" && ! "$REAL_GIT" --git-dir="$QB" show-ref -q --verify "refs/heads/$ODD"'
+check "the odd worktree and its branch are removed, and so is the gone worktree's entry" eval '[ ! -e "$WT_ODD" ] && ! "$REAL_GIT" -C "$QP" show-ref -q --verify "refs/heads/$WT_BR" && [ "$("$REAL_GIT" -C "$QP" worktree list --porcelain | grep -c "^worktree ")" = 1 ]'
+check "the odd folder and file in the worktree root are deleted" eval '[ ! -e "$OLD_DIR" ] && [ ! -e "$OLD_FILE" ]'
+check "nothing else ran: no name or path was run as a command" eval '[ ! -e "$SB/leaked" ] && [ -z "$(ls -A "$QS/cwd")" ]'
+check "the main checkout and its default branch are untouched" eval '"$REAL_GIT" -C "$QP" show-ref -q --verify refs/heads/main && "$REAL_GIT" --git-dir="$QB" show-ref -q --verify refs/heads/main'
 
 echo "check pulls the branch the session opens on (fast-forward only, every session)"
 R="$SB/remote.git"; "$REAL_GIT" init -q --bare "$R"
