@@ -1,6 +1,6 @@
 ---
 name: orion
-description: ORION - Manage the orion files installed in this repository (the orion-managed skills under .claude/skills, the orion rules file imported by CLAUDE.md, and the session-start update check). Shows what is installed and at which version, checks whether a newer orion exists, ships an update through its own pull request, or uninstalls everything orion owns while leaving the project's own rules and skills alone. Use when the user says "/orion", "update orion", "orion status", "is orion up to date", "check for orion updates", "remove orion", or when a session-start message reports that an orion update is available or that orion's files were left uncommitted.
+description: ORION - Manage the orion files installed in this repository. Shows what is installed and at which version, checks whether a newer orion exists, ships an update through its own pull request, or uninstalls everything orion owns while leaving the project's own rules and skills alone. Use when the user says "/orion", "update orion", "orion status", "is orion up to date", "check for orion updates", "remove orion", or when a session-start message reports that an orion update is available or that orion's files were left uncommitted.
 argument-hint: status | check | update | repair | branches | uninstall
 ---
 

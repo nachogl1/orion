@@ -1,0 +1,1 @@
+- The nine skill descriptions Claude Code loads into every session are shorter (about 8,000 to 5,000 characters): each keeps what the skill does and every phrase that starts it, so sessions spend less context and the skills start as before.

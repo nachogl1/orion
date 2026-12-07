@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: ORION - Compact the current conversation into a handoff document for another agent to pick up. Captures the ephemeral knowledge that lives only in the chat — the goal, current state, decisions and their rationale, dead-ends, open questions, and next steps — while REFERENCING (never re-pasting) artifacts already written down (specs, plans, ADRs, issues, commits, diffs). Asks the user where to save the file — deliberately OUTSIDE the current workspace — and redacts secrets/PII before writing. If arguments are given, they describe what the next session will focus on and the document is tailored to that. Use when the user says "/handoff", "hand this off", "write a handoff for the next session", or "compact this conversation for another agent".
+description: ORION - Compact the current conversation into a handoff document for another agent to pick up. Captures the knowledge that lives only in the chat — the goal, current state, decisions, dead-ends, open questions and next steps — and references artifacts already written down instead of re-pasting them. Saved outside the current workspace, where the user chooses. If arguments are given, they describe what the next session will focus on. Use when the user says "/handoff", "hand this off", "write a handoff for the next session", or "compact this conversation for another agent".
 argument-hint: What will the next session be used for?
 ---
 

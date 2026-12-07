@@ -1,6 +1,6 @@
 ---
 name: dev-next
-description: ORION - Pick up the next GitHub issue nobody owns and ship it end to end — claim, develop in a worktree, review with a fresh agent, merge on green CI, close, audit. Works with GitHub Issues only (it drives the gh tool and GitHub's sub-issue and blocked-by links). Use when the user types /dev-next, asks what to work on next, or says to take the next issue, take issue #N, or resume a crashed run.
+description: ORION - Pick up the next GitHub issue nobody owns and ship it end to end — claim, develop in a worktree, review with a fresh agent, merge on green CI, close, audit. Works with GitHub Issues only. Use when the user types /dev-next, asks what to work on next, or says to take the next issue, take issue #N, or resume a crashed run.
 ---
 
 # /dev-next

@@ -1,6 +1,6 @@
 ---
 name: dev-quick
-description: ORION - Turn a change you want right now, with no ticket yet, into an agent-ready GitHub issue and ship it end to end. A clear request ships with no questions; an unclear one gets an interview until nothing is left to ask, a list of anything you must prepare first (a secret in .env, a service, a decision from someone else) and one look at the draft. It files the issue per the dev-next issue shape, then hands it to /dev-next as the engine — claim, worktree, fresh-agent review, merge on green CI, close, audit — with no further questions. Works with GitHub Issues only, like dev-next. Use when the user types /dev-quick, says "I want to change this now, there is no ticket for it", or says yes when offered /dev-quick for a code change asked for in chat.
+description: ORION - Turn a change you want right now, with no ticket yet, into an agent-ready GitHub issue and ship it end to end. A clear request ships with no questions; an unclear one gets an interview until nothing is left to ask. It files the issue, then hands it to /dev-next as the engine, with no further questions. Works with GitHub Issues only, like dev-next. Use when the user types /dev-quick, says "I want to change this now, there is no ticket for it", or says yes when offered /dev-quick for a code change asked for in chat.
 argument-hint: "What you want changed, in your own words"
 ---
 
