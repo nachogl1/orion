@@ -211,6 +211,20 @@ EOF
 }
 check "a sub-agent with no tool-reported figure is counted from its own transcript, or null with a reason, always exit 0" agent_tokens_counts_the_transcript
 
+echo "dev-next binding text"
+# Text on a story binds an unattended run only when someone with write access wrote it: the dev and review briefs and
+# the skill name the field and its three binding values, the skill's preflight reads who opened each issue, and the run
+# report says where ignored text is recorded.
+dev_next_binds_only_write_access_text() {
+    local dir="$REPO/skills/dev-next" f
+    for f in SKILL.md references/dev-agent.md references/review-agent.md references/audit.md; do
+        grep -qF '`authorAssociation`' "$dir/$f" && grep -qF '`OWNER`, `MEMBER` or `COLLABORATOR`' "$dir/$f" \
+            || { echo "  skills/dev-next/$f does not say who writes binding text"; return 1; }
+    done
+    grep -qF '.author_association' "$dir/SKILL.md" || { echo "  the preflight does not read who opened each issue"; return 1; }
+}
+check "dev-next follows text on a story only when an owner, member or collaborator wrote it" dev_next_binds_only_write_access_text
+
 echo "planning interview"
 # /prd-to-tickets and /wayfinder follow one shared interview file beside new-issue.md; neither skill holds its rules itself.
 planning_interview_is_shared() {

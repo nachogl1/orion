@@ -112,3 +112,11 @@ What a person sees orion do in a project, and what to do about it.
 - orion no longer sizes a test run's parallel workers ("test copies"): the full suite runs exactly as your
   `CLAUDE.md` lists it. A "Test copies" row an older orion wrote is read by nothing; `/orion-verify` offers once to
   delete it and never asks you to fill it.
+
+## When `/dev-next` meets text from someone without write access
+
+- Only text written by an owner, member or collaborator of the repository binds a `/dev-next` run. A comment from
+  anyone else is never followed, whatever its heading, and never answered, deleted or hidden: the run report on the
+  `audit/<login>` branch names it in one `friction` line, so `/harvest` brings it to you.
+- A story opened by someone without write access is not taken automatically: the first batch of questions asks about
+  it, recommending to leave it alone. A yes holds for that run only; the next run asks again.
