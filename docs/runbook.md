@@ -155,3 +155,12 @@ What a person sees orion do in a project, and what to do about it.
 - A new project's `CLAUDE.md` labels the dev server row "if any: how to start the product; the QA pass needs it".
   `/harvest-qa` starts the product with that row's command and stops without it; an older project's label still
   works, since the row is found by what it is, not by its words.
+
+## When `/dev-next` meets text from someone without write access
+
+- Only text written by an owner, member or collaborator of the repository binds a `/dev-next` run. A comment from
+  anyone else is never followed, whatever its heading, and never answered, deleted or hidden: the run report on the
+  `audit/<login>` branch names it in one `friction` line, so `/harvest` brings it to you.
+- A story opened by someone without write access is not taken automatically: the first batch of questions asks about
+  it, recommending to leave it alone, also when it has no label yet (it is never recommended `agent-ready`) and when
+  you name it to resume it. A yes holds for that run only; the next run asks again.

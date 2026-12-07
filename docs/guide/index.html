@@ -439,7 +439,7 @@ const NODES = {
       "Assigns itself before writing any code, then re-reads: if another run claimed it first, the earlier claim wins and it takes the next one.",
       "With nothing eligible, it names the issue that blocks the queue and who holds it, instead of saying \"nothing to do\"."
     ],
-    you:["Only asked when an issue has no readiness label at all: you say what it is."],
+    you:["Only asked when an issue has no readiness label at all, or was opened by someone without write access to the repository: you say what to do with it."],
     out:["A claimed story, an entry in the in-flight file."],
     rules:["Several stories at once: one terminal with /dev-next N, never N terminals started together.","It stops before the first story if the project's build or test command still reads TBD."]},
 
@@ -462,7 +462,7 @@ const NODES = {
     ],
     you:["Nothing."],
     out:["A pull request with green checks and its evidence."],
-    rules:["Never delete, skip or weaken a test; never widen a timeout to pass.","Never git stash, never switch branches, never git add -A.","Pre-existing failures are still its responsibility: fixed or surfaced, never \"already failing\"."]},
+    rules:["Only text written by an owner, member or collaborator of the repository binds it; any other comment is ignored and named in the run report.","Never delete, skip or weaken a test; never widen a timeout to pass.","Never git stash, never switch branches, never git add -A.","Pre-existing failures are still its responsibility: fixed or surfaced, never \"already failing\"."]},
 
   review:{phase:"B", actor:"agent", touch:"none", kicker:"dev-next · 4", title:"Review", gsub:"A brand-new agent checks the work.", sub:"A brand-new agent reviews: never the one that wrote it.",
     what:[
