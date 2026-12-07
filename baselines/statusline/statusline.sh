@@ -155,7 +155,7 @@ if ! $_month_fresh; then
     # First day of the current calendar month (YYYYMM01) — month-to-date, not
     # a rolling 30-day window. Pure strftime, so GNU and BSD `date` both work.
     _since=$(date +%Y%m01)
-    _total=$(npx -y ccusage daily --json --since "$_since" 2>/dev/null | jq -r '.totals.totalCost // empty' | tr -d '\r')
+    _total=$(npx -y ccusage@20.1.2 daily --json --since "$_since" 2>/dev/null | jq -r '.totals.totalCost // empty' | tr -d '\r')
     if [ -n "$_total" ]; then
       _tmp="${month_cache}.tmp.$$"
       printf '%.2f' "$_total" > "$_tmp" 2>/dev/null && mv "$_tmp" "$month_cache"

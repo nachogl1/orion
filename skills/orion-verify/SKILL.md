@@ -46,7 +46,7 @@ It prints one line per finding (`ok`, `WARN`, `FAIL`) and a closing count; exit 
 script is missing, orion is not installed here: say so, say that orion is installed by running its `init` against this project, and stop.
 
 Apply the fix for every `FAIL` **without asking** — these only repair what orion installed and never change what the
-project wrote:
+project wrote — except where its row says the fix **needs a yes**:
 
 | Finding | Fix |
 |---|---|
@@ -56,6 +56,9 @@ project wrote:
 | `claude-md-old-import` | Delete the retired `@.claude/orion/ORION.md` line |
 | `settings-hook` more than once | Remove the duplicate `SessionStart` entries whose command contains `/.claude/orion/orion.sh`, keep one |
 | `settings-json`, `config-json`, `config-update-mode` | Read the file, repair the syntax or the value (`ask`, `auto` or `off`; a `config.json` saved as UTF-16 is saved again as UTF-8); if the intent is unclear, ask |
+| `config-branch-limit`, `config-worktree-limit` | Read `.claude/orion/config.json` and repair the value of `branchLimit` or `worktreeLimit`: a whole number (the default is `20`) or `off`, nothing else (`"Off"` becomes `off`); if the intent is unclear, ask |
+| `claude-md` (the file is missing) | `bash .claude/orion/orion.sh repair`: it writes the starter `CLAUDE.md` (the import line and the slots to fill), which is the project's own from then on; step 2 reports its slots as still to fill |
+| `skill-duplicate` | Two folders under `.claude/skills/` declare the same `name:`. When one of the two folders is the project's own (no `.orion-managed` marker), the fix **needs a yes**: name both folders, then offer to rename the project's skill (its folder and its `name:` together) or remove it; never touch it without the yes. When both are orion's, one of them also has a `skill-name` `FAIL`, and `repair` fixes both |
 
 `WARN` lines are **reported** (slots, a locally edited rules copy, a user-level skill shadowing a project one) except
 `changelog-missing`, fixed **without asking** since it only adds a file (create `docs/changelog/README.md` holding a

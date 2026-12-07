@@ -133,3 +133,23 @@ What a person sees orion do in a project, and what to do about it.
 - orion no longer sizes a test run's parallel workers ("test copies"): the full suite runs exactly as your
   `CLAUDE.md` lists it. A "Test copies" row an older orion wrote is read by nothing; `/orion-verify` offers once to
   delete it and never asks you to fill it.
+
+## The status line's month-to-date cost
+
+- The cost figure comes from `ccusage@20.1.2`, run through `npx` at that one exact version, never whatever release the
+  package registry serves that day. A newer version comes only with a newer orion status line, offered at the session
+  start the usual way; until you take it, the figure stays as that version computes it.
+
+## When `/orion check` or `/orion-verify` reports something
+
+- `/orion check` with no output means orion is up to date and nothing is waiting, when `updateMode` is `ask` or
+  `auto`. Under `off` it looks for nothing newer from orion, so no output then says nothing about whether orion is up
+  to date. Any message is relayed for what it says (a newer orion, a refused pull, changed rules, the branch or
+  worktree limit, and so on), and an update is offered only when the message names a newer orion.
+- `/orion-verify` now fixes four more failures: a `branchLimit` or `worktreeLimit` that is neither a whole number nor
+  `off` is repaired like the update mode (it asks when your intent is unclear), a missing `CLAUDE.md` is restored as
+  the starter by `orion.sh repair`, and two skills declaring the same name are fixed only on your yes when one of
+  them is the project's own.
+- A new project's `CLAUDE.md` labels the dev server row "if any: how to start the product; the QA pass needs it".
+  `/harvest-qa` starts the product with that row's command and stops without it; an older project's label still
+  works, since the row is found by what it is, not by its words.
