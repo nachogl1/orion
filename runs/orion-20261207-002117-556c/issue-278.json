@@ -45,21 +45,21 @@
       "area": "skills/dev-next/",
       "what": "The person's yes to an outsider-opened story covers the body as read at preflight; the author can still rewrite the acceptance criteria during the run.",
       "why": "Out of scope for this issue; closing it needs a re-read or a lock of the body, a later story.",
-      "owner": "unowned — next harvest"
+      "owner": "unowned â€” next harvest"
     },
     {
       "severity": "medium",
       "area": "skills/dev-next/",
       "what": "The texts say write access, but the member and collaborator author roles also cover organisation members and read-only collaborators, so text from such a person would bind.",
       "why": "Tightening the check or the wording needs a later story.",
-      "owner": "unowned — next harvest"
+      "owner": "unowned â€” next harvest"
     },
     {
       "severity": "medium",
       "area": "skills/dev-quick/",
       "what": "/dev-quick can label and hand over an outsider's existing open issue with the promise that /dev-next asks nothing, while /dev-next now asks about it and recommends leaving it alone.",
       "why": "The fix is in another skill's seam, outside this story.",
-      "owner": "unowned — next harvest"
+      "owner": "unowned â€” next harvest"
     }
   ]
 }
