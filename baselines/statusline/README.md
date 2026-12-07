@@ -42,7 +42,7 @@ Both cost figures are **API-equivalent USD** — what the usage would cost at AP
 ## Requirements
 
 - `bash` (on Windows: Git Bash, normally present with Git) and `jq` — required.
-- `node`/`npx` — optional; powers the month-to-date cost segment via `npx -y ccusage`. Without it the segment shows `$...`.
+- `node`/`npx` — optional; powers the month-to-date cost segment via `npx -y ccusage@20.1.2`. Without it the segment shows `$...`. The cost tool runs at that one exact version, the same in `orion init`'s cache warm-up, never whatever release the registry serves that day; a newer one comes with a newer orion status line, offered the usual way.
 
 Cache files live under `~/.cache/claude-statusline/` — delete the folder to force a refresh.
 

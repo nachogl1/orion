@@ -872,7 +872,7 @@ has no use for. A rule written here must not contradict the mandatory rules.
 | Typecheck / static analysis | \`TBD\` |
 | Lint | \`TBD\` |
 | Deterministic checks on generated output (if any) | \`TBD\` |
-| Dev server (if the review surface needs one) | \`TBD\` |
+| Dev server (if any: how to start the product; the QA pass needs it) | \`TBD\` |
 
 ## Stack and layout
 
@@ -1189,7 +1189,7 @@ install_statusline() {  # force
         say "warming the month-to-date cost cache (one-time, best effort)..."
         ( since=$(date +%Y%m01); cache="$HOME/.cache/claude-statusline/cost-mtd.txt"
           mkdir -p "$(dirname "$cache")" 2>/dev/null
-          total=$(npx -y ccusage daily --json --since "$since" 2>/dev/null | jq -r '.totals.totalCost // empty')
+          total=$(npx -y ccusage@20.1.2 daily --json --since "$since" 2>/dev/null | jq -r '.totals.totalCost // empty')
           [ -n "$total" ] && printf '%.2f' "$total" > "$cache" ) || true
     fi
 }
@@ -1412,8 +1412,10 @@ autonomy_notice() {
     say "orion is built for agent autonomy. Once it is installed, its agents in this project:"
     say "  - claim open issues and build them end to end,"
     say "  - file new tickets for what they find,"
-    say "  - merge their own pull requests once the checks are green."
-    say "A person still merges a pull request that touches the PRD, an ADR, the UX prototype or CLAUDE.md."
+    say "  - merge their own pull requests once the checks are green, a story's whatever it touches."
+    say "A story only a person may merge must be labelled needs-human: no agent builds it."
+    say "A skill you run (a harvest, a plan, a PRD split) still leaves you to merge its pull request"
+    say "when it touches the PRD, an ADR, the UX prototype or CLAUDE.md."
     say ""
 }
 

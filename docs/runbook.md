@@ -67,6 +67,27 @@ What a person sees orion do in a project, and what to do about it.
   and the install still finishes. Change the names later with `bash .claude/orion/orion.sh branches --dev <name>
   --release <name>`.
 
+## When `/harvest` decides a note
+
+- **Fix now** no longer changes anything in the harvest's own pull request: each such note is handed to `/dev-quick`,
+  which files it as a story that `/dev-next` builds, reviews and merges, before the harvest moves its bookmark. When
+  `/dev-quick` is not installed, a gate command in `CLAUDE.md` still reads `TBD`, or its run ends without filing an
+  issue, the note becomes a ticket instead, so no note to fix now is lost.
+- The harvest's pull request holds no code change: only the bookmark, the changelog file, rule edits in the
+  project's own `CLAUDE.md` or own skills and, when you say yes to the PRD question, the PRD edit. It never edits orion's files (a skill carrying `.orion-managed`, anything under
+  `.claude/orion/`), since every update overwrites them: a lesson about orion itself is listed at the end under
+  **Lessons for orion**, as text to paste into an issue on orion's repository.
+
+## Who merges a story
+
+- The agent merges a story's pull request whatever it touches, `CLAUDE.md`, the PRD or an ADR included. A story you
+  want to merge yourself must be labelled `needs-human`, with that reason as its last comment: no agent builds it.
+- The pull requests of the skills you run (`/harvest`, `/harvest-qa`, `/reconcile`, `/wayfinder`, `/prd-to-tickets`,
+  an orion update) still wait for you when they touch the PRD, an ADR, the UX prototype or `CLAUDE.md`. One with no
+  code change (logs, bookmarks, documents, an orion update) gets no fresh-agent review.
+- After an orion update that changed the rules, the agent lists each line of your `CLAUDE.md` that now contradicts
+  them, with a proposed rewrite; the fix lands in a separate pull request, never in the update's own.
+
 ## At session start: GitHub's default branch is not the declared one
 
 - Every session refreshes this clone's idea of GitHub's default branch (`origin/HEAD`). When it differs from the
@@ -112,6 +133,26 @@ What a person sees orion do in a project, and what to do about it.
 - orion no longer sizes a test run's parallel workers ("test copies"): the full suite runs exactly as your
   `CLAUDE.md` lists it. A "Test copies" row an older orion wrote is read by nothing; `/orion-verify` offers once to
   delete it and never asks you to fill it.
+
+## The status line's month-to-date cost
+
+- The cost figure comes from `ccusage@20.1.2`, run through `npx` at that one exact version, never whatever release the
+  package registry serves that day. A newer version comes only with a newer orion status line, offered at the session
+  start the usual way; until you take it, the figure stays as that version computes it.
+
+## When `/orion check` or `/orion-verify` reports something
+
+- `/orion check` with no output means orion is up to date and nothing is waiting, when `updateMode` is `ask` or
+  `auto`. Under `off` it looks for nothing newer from orion, so no output then says nothing about whether orion is up
+  to date. Any message is relayed for what it says (a newer orion, a refused pull, changed rules, the branch or
+  worktree limit, and so on), and an update is offered only when the message names a newer orion.
+- `/orion-verify` now fixes four more failures: a `branchLimit` or `worktreeLimit` that is neither a whole number nor
+  `off` is repaired like the update mode (it asks when your intent is unclear), a missing `CLAUDE.md` is restored as
+  the starter by `orion.sh repair`, and two skills declaring the same name are fixed only on your yes when one of
+  them is the project's own.
+- A new project's `CLAUDE.md` labels the dev server row "if any: how to start the product; the QA pass needs it".
+  `/harvest-qa` starts the product with that row's command and stops without it; an older project's label still
+  works, since the row is found by what it is, not by its words.
 
 ## When `/dev-next` meets text from someone without write access
 
