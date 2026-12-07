@@ -504,6 +504,8 @@ who_merges_lets_the_issue_decide() {
     done
     guide_box merge | tr -s ' \n' ' ' | grep -qF 'whatever it touches' \
         || { echo "  the guide's merge box does not say a story merges whatever it touches"; return 1; }
+    grep -qF "a story's whatever it touches" "$ORION" && ! grep -qF 'A person still merges a pull request that touches' "$ORION" \
+        || { echo "  orion.sh's install notice still says a person merges every pull request on the four paths"; return 1; }
 }
 check "the issue decides who merges a story; the skills a person runs keep the paths a person merges" who_merges_lets_the_issue_decide
 # A pull request with no code change needs no fresh-agent review, and the rule names which ones those are.
@@ -533,6 +535,20 @@ harvest_hands_fixes_to_dev_quick() {
         || { echo "  harvest does not hand a fix-now item to /dev-quick when no gate command reads TBD"; return 1; }
     printf '%s' "$hv" | grep -qF 'This skill never changes code' || { echo "  harvest does not say it never changes code"; return 1; }
     ! printf '%s' "$hv" | grep -qF '**Fix now** → make the change' || { echo "  harvest still makes the fix itself"; return 1; }
+    # No fix-now item is lost: it is handed over (or becomes a ticket, for any reason) before the bookmark is written.
+    local p3 hand book f
+    p3="$(hv_section 'Phase 3')"
+    hand="$(printf '%s\n' "$p3" | grep -nF '**Fix now → hand each group to `/dev-quick` before anything else is written**' | cut -d: -f1)"
+    book="$(printf '%s\n' "$p3" | grep -nE '^[0-9]+\. Write `docs/harvest-state.json`' | cut -d: -f1)"
+    [ -n "$hand" ] && [ -n "$book" ] && [ "$hand" -lt "$book" ] \
+        || { echo "  harvest does not hand fix-now items over before it writes the bookmark"; return 1; }
+    printf '%s' "$p3" | tr -s ' \n' ' ' | grep -qF 'A fix-now item without an issue becomes a ticket in step 3, for any reason' \
+        || { echo "  a fix-now item /dev-quick did not file is not made a ticket on every path"; return 1; }
+    # The harvest's pull request carries no code change, and names the PRD edit made on the person's yes.
+    for f in "$HV" "$REPO/baselines/BASE_CLAUDE.md" "$REPO/docs/runbook.md"; do
+        flat_text "$f" | grep -qE "(carries|holds) no code change: only the bookmark, the changelog file, rule edits.{0,80} yes to the PRD question, the PRD edit" \
+            || { echo "  $(basename "$f") does not say the harvest's pull request carries no code change, with the PRD edit on a yes"; return 1; }
+    done
     grep -qF '.claude/skills/dev-quick/SKILL.md' "$REPO/skills/harvest/VERIFY.md" || { echo "  harvest's VERIFY.md does not check that /dev-quick is installed"; return 1; }
     flat_text "$REPO/baselines/BASE_CLAUDE.md" | grep -qF 'a note to fix now is handed to `/dev-quick`' \
         || { echo "  the baseline's Harvesting paragraph does not hand fixes to /dev-quick"; return 1; }

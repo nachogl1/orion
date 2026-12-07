@@ -298,16 +298,16 @@ stand in. **Disagreement is a bug**: the PRD wins on product, the rules files wi
   time, so they sort in order.
 - **Harvesting.** `/harvest` is run by a person, never by another skill. A bookmark file on the default branch records,
   per developer, the newest report already harvested; the harvest reads only newer reports and works through them with
-  the human by importance: the high groups first, then the medium ones, one short question per group, then every
-  low note in one closing question. **It never changes code:** a note to fix now is handed to `/dev-quick` (when it
-  is installed and no gate command reads `TBD`, else it becomes a ticket), and anything bigger becomes a ticket for
-  `/dev-next`. Then it moves the mark forward and ships it in its own pull request, which carries only the bookmark,
-  the changelog file and rule edits. **It never edits a file orion owns** (a skill carrying the `.orion-managed`
-  marker, anything under `.claude/orion/`): a lesson for the project goes into its own `CLAUDE.md` or one of its own
-  skills, and a lesson for orion is handed to the person as text to send to orion. It groups items touching the same
-  area into one ticket (the fewer the better) and drops an item only when the human says so. `/dev-next` only
-  counts: at **10 unharvested items** it ends its run with `Harvest due: run /harvest`; low notes the human kept for
-  later still count towards the ten.
+  the human by importance: the high groups first, then the medium ones, one short question per group, then every low
+  note in one closing question. **It never changes code:** a note to fix now is handed to `/dev-quick` (when it is
+  installed and no gate command reads `TBD`, else it becomes a ticket), and anything bigger becomes a ticket for
+  `/dev-next`. Then it moves the mark forward and ships it in its own pull request, which carries no code change: only
+  the bookmark, the changelog file, rule edits and, on the person's yes to the PRD question, the PRD edit. **It never
+  edits a file orion owns** (a skill carrying the `.orion-managed` marker, anything under `.claude/orion/`): a lesson
+  for the project goes into its own `CLAUDE.md` or one of its own skills, and a lesson for orion is handed to the person
+  as text to send to orion. It groups items touching the same area into one ticket (the fewer the better) and drops an
+  item only when the human says so. `/dev-next` only counts: at **10 unharvested items** it ends its run with
+  `Harvest due: run /harvest`; low notes the human kept for later still count towards the ten.
 - **QA, later and on the default branch.** Nobody drives the product during a story's review. Instead every merged story leaves a
   QA record beside its run report on `audit/<login>`: the user-level checks for its acceptance criteria and a short
   story of what it changed. `/harvest-qa` is run by a person, never by another skill: it reads the records newer than

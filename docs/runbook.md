@@ -70,10 +70,11 @@ What a person sees orion do in a project, and what to do about it.
 ## When `/harvest` decides a note
 
 - **Fix now** no longer changes anything in the harvest's own pull request: each such note is handed to `/dev-quick`,
-  which files it as a story that `/dev-next` builds, reviews and merges. When `/dev-quick` is not installed, or a
-  gate command in `CLAUDE.md` still reads `TBD`, the note becomes a ticket instead.
-- The harvest's pull request holds only the bookmark, the changelog file and rule edits in the project's own
-  `CLAUDE.md` or own skills. It never edits orion's files (a skill carrying `.orion-managed`, anything under
+  which files it as a story that `/dev-next` builds, reviews and merges, before the harvest moves its bookmark. When
+  `/dev-quick` is not installed, a gate command in `CLAUDE.md` still reads `TBD`, or its run ends without filing an
+  issue, the note becomes a ticket instead, so no note to fix now is lost.
+- The harvest's pull request holds no code change: only the bookmark, the changelog file, rule edits in the
+  project's own `CLAUDE.md` or own skills and, when you say yes to the PRD question, the PRD edit. It never edits orion's files (a skill carrying `.orion-managed`, anything under
   `.claude/orion/`), since every update overwrites them: a lesson about orion itself is listed at the end under
   **Lessons for orion**, as text to paste into an issue on orion's repository.
 

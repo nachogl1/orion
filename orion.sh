@@ -1412,8 +1412,10 @@ autonomy_notice() {
     say "orion is built for agent autonomy. Once it is installed, its agents in this project:"
     say "  - claim open issues and build them end to end,"
     say "  - file new tickets for what they find,"
-    say "  - merge their own pull requests once the checks are green."
-    say "A person still merges a pull request that touches the PRD, an ADR, the UX prototype or CLAUDE.md."
+    say "  - merge their own pull requests once the checks are green, a story's whatever it touches."
+    say "A story only a person may merge must be labelled needs-human: no agent builds it."
+    say "A skill you run (a harvest, a plan, a PRD split) still leaves you to merge its pull request"
+    say "when it touches the PRD, an ADR, the UX prototype or CLAUDE.md."
     say ""
 }
 
