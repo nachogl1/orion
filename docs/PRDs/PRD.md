@@ -1,6 +1,6 @@
 # PRD — orion: skills, rules and an installer for Claude Code projects
 
-**Status: approved by the owner on 2026-10-17; updated on 2026-11-08 with the decisions of the improvement map, on 2026-11-15 with those of the develop-branch map, and on 2026-11-25 when the owner dropped test copies.**
+**Status: approved by the owner on 2026-10-17; updated on 2026-11-08 with the decisions of the improvement map, on 2026-11-15 with those of the develop-branch map, on 2026-11-25 when the owner dropped test copies, and on 2026-12-17 with the staging website.**
 This is the PRD for orion. It describes orion as it is once the epics [Improvement list of 2026-11-03: the decided
 changes](https://github.com/nachogl1/orion/issues/168) and [Develop branch and release flow, ADR status lines, missing
 CLAUDE.md rows and shipped auto-updates](https://github.com/nachogl1/orion/issues/235) are built; until then, the
@@ -77,7 +77,8 @@ one, so old installs are offered the update as usual. This replaces decision 1 o
 | ADR | A decision record at `docs/ADRs/adr-<change-name>.md` (context, decision, consequences, alternatives) for a hard-to-reverse decision; approved by the person before any ticket or code. Carries one of three status lines: `pending`, `folded into the PRD on <date>`, or `replaced by <newer ADR> on <date>` (skipped by every skill and never folded); a skill that meets any other line asks the person which it is and fixes it. |
 | Version number | `major.minor.patch`, held only in the `v<major.minor.patch>` release tags and on line 5 of a project's `.claude/orion/VERSION`; set by the release job after each release that changes what a project receives. |
 | Default branch | The repository's GitHub default branch, where daily work starts from and squash-merges into; the rules and skills look it up instead of naming `main`. `develop` for orion, usually `main` in a project. |
-| Release | A pull request from the default branch into the release branch (the branch a project deploys from, named in its `CLAUDE.md`; `main` for orion), opened only on the owner's word and merged with a merge commit, the one exception to squash-merging. A project with no release branch has none. |
+| Release | A pull request from the default branch into the release branch (the branch a project deploys production from, named in its `CLAUDE.md`; `main` for orion), opened only on the owner's word and merged with a merge commit, the one exception to squash-merging. A project with no release branch has none. |
+| Production / staging | Production is the version of a project real users use; staging is any test copy they do not depend on, whatever the project calls either one. Production deploys only from the release branch (the default branch when there is none). A project with a release branch may also deploy a staging website from its development branch, once its `CLAUDE.md` says so in one line; whoever adds that deploy writes the line in the same pull request. |
 | Mod | A Claude Code plugin that changes how Claude Code looks and behaves, offered per computer and installed at user scope only on the person's word. |
 | Epic / story | A group of work / one buildable piece of it. Agents build stories only. Epic → story is a native GitHub sub-issue. |
 | Blocker | An issue that must be CLOSED first; set both as GitHub's native relation and under `### Blocked by`. |
@@ -180,7 +181,8 @@ The loop, from idea to checked software:
   code change in chat.
 - `dev-next` — the engine: picks the next free story, claims it, builds it in a worktree, has a fresh agent review it,
   merges on green CI, closes it, writes the run report and QA record, and counts what is due. It merges the default branch
-  before its gate and checks it is not behind right before merging. Text on a story binds it only when an owner, member
+  before its gate and checks it is not behind right before merging. After a merge it never waits for a staging deploy, and a failed
+  one neither stops the run nor files an issue. Text on a story binds it only when an owner, member
   or collaborator of the repository wrote it: any other comment is ignored and named in the run report, and a story
   opened by anyone else is asked about first;
   it names every sub-agent with the issue number and writes its terminal, step and sub-agents into its in-flight
@@ -210,6 +212,8 @@ Around the loop:
   project's `CLAUDE.md` relies on that is not installed in the project, and asks before touching anything the project owns:
   filling each `TBD` command and each missing commands-table row from the project's own files (CI first; never run to test it; a false warning gets the offer to rename the row's label), listing every ADR with an unknown status line with the offer to fix it, moving a folder the
   baseline names to where it expects it (no path override), and the `.gitignore` lines that let orion reach the team.
+  It accepts a staging deploy from the development branch that the project's `CLAUDE.md` states, asks whether an
+  unstated or unclear one is staging, and warns when production could deploy from the development branch.
 - `handoff` — packs a conversation into a handoff document saved outside the workspace, secrets redacted.
 - `project-handover` — a read-only, self-contained HTML handover of the project for newcomers and stakeholders.
 - `generate-project-writeup` — a read-only Word write-up of the delivered work for leadership, numbers measured or
@@ -320,6 +324,9 @@ A change to orion is done when all of these hold:
 - **Self-contained skills with intentional duplication.** A skill is copied standalone into a project, so shared
   boilerplate is duplicated on purpose and never factored out.
 - **Everything project-specific is detected at run time** from the target project's own files, never hard-coded.
+- **A staging website is stated in the project's `CLAUDE.md`**, beside the production deploy line, never in
+  `config.json` or as an install question: the agents that act on it already read that file. The starter `CLAUDE.md`
+  carries the line only when the development and release branches differ.
 - **One rules file.** The baseline holds every mandatory rule; the project's `CLAUDE.md` holds only its facts.
 - **Ownership by marker and manifest.** `update` and `uninstall` act only on what carries `.orion-managed` or sits in
   `.orion-manifest`.
