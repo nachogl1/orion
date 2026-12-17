@@ -1,0 +1,1 @@
+A project with two branches can deploy a staging website from its development branch by saying so in one line of its CLAUDE.md, and no orion rule or check calls that a mistake; production still deploys only from the release branch.

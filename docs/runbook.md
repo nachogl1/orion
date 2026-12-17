@@ -53,7 +53,7 @@ What a person sees orion do in a project, and what to do about it.
 
 - The update-mode question now reads `auto - an agent ships it through its own pull request without asking`.
 - Two more questions follow it: the development branch (where daily work starts and merges) and the release branch
-  (where the project deploys from). Enter keeps the current default branch for both; the same name for both is a
+  (where the project deploys production from). Enter keeps the current default branch for both; the same name for both is a
   one-branch project. Without a terminal, pass `--dev-branch <name>` and `--release-branch <name>`.
 - A development branch other than the current default becomes the repository's default branch on GitHub, and a
   declared branch that does not exist yet is created from the current default. orion then says what it left alone:
@@ -66,6 +66,20 @@ What a person sees orion do in a project, and what to do about it.
 - When it cannot make the change (no `gh`, no GitHub remote, no admin right), it prints the one step to do by hand
   and the install still finishes. Change the names later with `bash .claude/orion/orion.sh branches --dev <name>
   --release <name>`.
+
+## When a project has a staging website
+
+- A project with a release branch may deploy a staging website (a test copy real users do not depend on, whatever the
+  project calls it) from its development branch. Production still deploys only from the release branch.
+- It says so in one line of its `CLAUDE.md`: `- Staging website: deploys to <where>, from the development branch
+  <name>.` A new project with two branches gets that line to fill, under "Production deploys to"; delete it when there
+  is no staging. A one-branch project gets no such line. An older project adds the line itself.
+- `/orion-verify` accepts a stated staging deploy without a word. For a deploy from the development branch that is not
+  stated, it asks whether it is staging, then writes the line or offers to limit the deploy to the release branch. It
+  warns when a workflow could deploy production from the development branch, by a push or on a schedule, and asks when
+  the files do not show which one it deploys. It edits a workflow only on your yes.
+- `/dev-next` does not wait for the staging deploy after a merge. A failed one stops nothing and files no issue, so
+  watch it yourself.
 
 ## When `/harvest` decides a note
 
@@ -110,7 +124,7 @@ What a person sees orion do in a project, and what to do about it.
 
 ## When `/clear-git-resources` lists the branches
 
-- The release branch (the one the project deploys from) is listed as kept, local and remote, with no delete command,
+- The release branch (the one the project deploys production from) is listed as kept, local and remote, with no delete command,
   even when every commit on it is already on the default branch. It is the `releaseBranch` named in
   `.claude/orion/config.json`; an install from before that key counts `main` as the release branch whenever the
   default branch is another one. A one-branch project sees no change.

@@ -85,7 +85,7 @@ GLOBAL_OFFER_PIN=4102444800
 LAST_DAILY_OFFER_VERSION=17
 BRANCH_LIMIT_DEFAULT=20
 WORKTREE_LIMIT_DEFAULT=20
-# The branches the starter CLAUDE.md names (the release branch in its deploy line): init sets them from the declared names.
+# The branches the starter CLAUDE.md names (the release branch in its production deploy line): init sets them from the declared names.
 STARTER_DEVELOP="main" STARTER_RELEASE="main"
 
 # --------------------------------------------------------------------------
@@ -853,6 +853,11 @@ apply_core() {  # source ref update-mode
 # mandatory rules rely on (see the last section of BASE_CLAUDE.md), never
 # overwritten. An existing CLAUDE.md only gets the import line at the top.
 write_claude_md_starter() {  # file
+    local staging=""
+    # Only a project with two branches can deploy a staging website, from its development branch.
+    if [ "$STARTER_DEVELOP" != "$STARTER_RELEASE" ]; then
+        staging=$'\n'"- Staging website (delete this line if there is none): deploys to \`<environment>\`, from the development branch \`$STARTER_DEVELOP\`."
+    fi
     cat > "$1" <<EOF
 $IMPORT_LINE
 
@@ -887,7 +892,7 @@ has no use for. A rule written here must not contradict the mandatory rules.
 ## Boundaries
 
 - Development branch (daily work starts from it and merges into it): \`$STARTER_DEVELOP\`.
-- Deploys to: <environment>, from the release branch \`$STARTER_RELEASE\`.
+- Production deploys to: <environment>, from the release branch \`$STARTER_RELEASE\`.$staging
 - External read-only repositories: <none, or list them with their work-item key format>.
 - Sensitive data classes that never enter the repository: <customer records, partner-owned schemas, …>.
 - Boundaries an agent must not move: <none, or list them>.
@@ -1420,7 +1425,7 @@ autonomy_notice() {
 }
 
 # --------------------------------------------------------------------------
-# the declared branches: the development branch (daily work) and the release branch (deploys)
+# the declared branches: the development branch (daily work) and the release branch (deploys production)
 # --------------------------------------------------------------------------
 # The repository's default branch as this clone last saw it (origin/HEAD), else the branch checked out, else main.
 # Local only: no network.
@@ -1673,7 +1678,7 @@ cmd_init() {
         say "A name other than $cur is created on origin if it is missing and becomes the repository's default branch on GitHub."
         ask "Development branch (Enter = $cur): " || resp=""
         dev="$resp"; [ -z "$dev" ] || branch_name_ok "$dev" || die "not a valid branch name: $dev"
-        say "Which branch does the project deploy from (the release branch)? The same name means one branch."
+        say "Which branch does the project deploy production from (the release branch)? The same name means one branch."
         ask "Release branch (Enter = $cur): " || resp=""
         rel="$resp"; [ -z "$rel" ] || branch_name_ok "$rel" || die "not a valid branch name: $rel"
     fi
