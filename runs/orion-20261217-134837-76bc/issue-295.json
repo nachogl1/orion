@@ -1,0 +1,44 @@
+{
+  "run_id": "orion-20261217-134837-76bc",
+  "issue": 295,
+  "title": "Rules and checks: accept a staging website that deploys from the development branch",
+  "login": "Ignacio-Gonzalez-Harris",
+  "started_at": "2026-12-17T13:48:38Z",
+  "finished_at": "2026-12-17T14:55:24Z",
+  "outcome": "merged",
+  "pr": 296,
+  "summary": "A project with two branches can state a staging website that deploys from its development branch; the rules, the starter CLAUDE.md, orion-verify and dev-next accept it, and production still deploys only from the release branch.",
+  "agents": [
+    {
+      "name": "dev-295",
+      "model": "opus",
+      "tokens_total": 188372,
+      "tokens_source": "tool"
+    },
+    {
+      "name": "review-295-r1",
+      "model": "opus",
+      "tokens_total": 153203,
+      "tokens_source": "tool"
+    },
+    {
+      "name": "review-295-r2",
+      "model": "opus",
+      "tokens_total": 157966,
+      "tokens_source": "tool"
+    }
+  ],
+  "phases": {
+    "qa_seconds": 0,
+    "dev_seconds": 3094,
+    "review_seconds": 414,
+    "ci_seconds": 134
+  },
+  "rounds": {
+    "review": 2,
+    "ci": 2
+  },
+  "friction": [],
+  "lessons_learned": [],
+  "deferred": []
+}

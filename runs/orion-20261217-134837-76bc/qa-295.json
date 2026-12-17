@@ -1,0 +1,32 @@
+{
+  "run_id": "orion-20261217-134837-76bc",
+  "issue": 295,
+  "title": "Rules and checks: accept a staging website that deploys from the development branch",
+  "login": "Ignacio-Gonzalez-Harris",
+  "pr": 296,
+  "merged_at": "2026-12-17T14:54:43Z",
+  "merge_commit": "61eda6983d69a12203fc4485c3aadd9c67b7ab6d",
+  "seam": "baselines/BASE_CLAUDE.md, orion.sh, skills/orion-verify/, skills/dev-next/references/merge-and-ci.md",
+  "story": "A project with separate development and release branches can now say in one line of its CLAUDE.md that a staging website deploys from the development branch. A new two-branch install gets that line to fill in, and \"Deploys to\" now reads \"Production deploys to\". /orion-verify used to propose limiting every deploy from the development branch to the release branch; it now accepts a stated staging deploy and asks or warns otherwise. /dev-next does not wait for a staging deploy after a merge, and a failed one stops nothing.",
+  "checks": [
+    {
+      "key": "orion-install/starter-two-branches",
+      "criterion": "The starter carries the staging line with the real development branch name when the branches differ",
+      "steps": "Run git init in an empty folder. From the orion checkout run: bash orion.sh init --project <folder> --yes --no-statusline --no-mods --update-mode off --dev-branch daily --release-branch shipping. Open <folder>/CLAUDE.md at Boundaries.",
+      "expected": "'Production deploys to: <environment>, from the release branch `shipping`.' and right under it 'Staging website (delete this line if there is none): deploys to `<environment>`, from the development branch `daily`.'"
+    },
+    {
+      "key": "orion-install/starter-one-branch",
+      "criterion": "There is no staging line when both branches are the same",
+      "steps": "Run git init in an empty folder. From the orion checkout run: bash orion.sh init --project <folder> --yes --no-statusline --no-mods --update-mode off --dev-branch trunk --release-branch trunk. Open <folder>/CLAUDE.md at Boundaries.",
+      "expected": "The production line names trunk, and the word staging appears nowhere in CLAUDE.md."
+    },
+    {
+      "key": "orion-verify/staging-deploy",
+      "criterion": "/orion-verify handles the four cases of a deploy from the development branch",
+      "steps": "In the project of orion-install/starter-two-branches, commit a workflow that runs on a push to daily, and run /orion-verify once per variant: (a) it deploys only to a made-up test site and the staging line is filled in; (b) the same workflow, the staging line still holding <environment>; (c) the same workflow, the staging line deleted; (d) it deploys to a made-up production site; (e) it runs ./deploy.sh with nothing saying where.",
+      "expected": "(a) Nothing is reported about the deploy. (b) and (c) It asks with three answers: staging, not staging, leave it; 'staging' fills the existing line in (b) and adds one line in (c). (d) It warns and offers the edit that limits production to shipping. (e) It asks with the same three answers. No workflow is edited without a yes."
+    }
+  ],
+  "no_qa_reason": null
+}
