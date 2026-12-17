@@ -200,12 +200,13 @@ deploys stays limited: production to the release branch, a stated staging websit
 - **A deploy that runs from the development branch** when it differs from the release branch (a workflow that
   publishes the product, triggered by a push to it or on a schedule: GitHub runs a schedule on the default branch).
   Production is the version real users use, staging any test copy they do not depend on: judge by what it is, not by
-  its name. One of four cases:
+  its name. A staging line that still holds `<environment>` counts as not stated. One of four cases:
   - **Staging is stated** in `CLAUDE.md` and the workflow deploys only that: accepted, nothing is reported.
   - **Staging is not stated** and the workflow does not deploy production: quote the trigger and ask whether this is
     staging. On a yes, write the line in `CLAUDE.md` under the production deploy line: `- Staging website: deploys to
-    <where>, from the development branch <name>.` (several test copies go on that one line). On a no, offer to limit
-    the deploy to the release branch, as **needs a yes**.
+    <where>, from the development branch <name>.` (several test copies go on that one line). When the starter's unfilled
+    line is there, fill that line in place, never add a second one. On a no, limit the deploy to the release branch.
+    Asked in step 5, with the options named there.
   - **It could deploy production** from the development branch, staging stated or not: warn, quote the trigger, and
     offer as **needs a yes** the exact edit that limits production to the release branch (a stated staging deploy in
     the same workflow stays).
@@ -269,6 +270,9 @@ call for the rest), phrased for someone who has never seen these files: what is 
 three options instead: edit their file, propose the change to orion, or leave it; recommend editing their file unless
 orion's rule is clearly wrong for every project. An ADR's unknown status line has four: the three status lines, in
 plain words, and "Leave it"; recommend the line its text suggests (for a replaced one, ask which ADR replaced it).
+A deploy from the development branch that may be staging (not stated, or the files do not show which one it deploys)
+has three: it is staging (write the line), it is not (limit the deploy to the release branch), or leave it; recommend
+the one the files point to, or none when they point to neither.
 Apply exactly what was accepted. No questions when nothing needs one.
 
 ## Step 6 — report

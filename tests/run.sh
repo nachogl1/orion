@@ -609,14 +609,22 @@ orion_verify_judges_a_development_branch_deploy() {
         '**Staging is stated**' 'accepted, nothing is reported' '**Staging is not stated**' 'ask whether this is staging' \
         '**It could deploy production**' 'GitHub runs a schedule on the default branch' \
         '**The files do not show which one it deploys**' 'ask, never guess' \
-        'never with its staging line' 'its absence alone is never reported'
+        'never with its staging line' 'its absence alone is never reported' \
+        'still holds `<environment>` counts as not stated' 'fill that line in place, never add a second one' \
+        'it is staging (write the line), it is not (limit the deploy to the release branch), or leave it'
 }
 check "orion-verify judges a deploy from the development branch in four cases, and never asks for a staging line" orion_verify_judges_a_development_branch_deploy
 check "dev-next waits for no staging deploy after a merge, and a failed one neither stops the run nor files an issue" \
     has_phrases "merge-and-ci.md" "$(flat_text "$REPO/skills/dev-next/references/merge-and-ci.md")" \
     'each merge updates staging, never production' 'Do not wait for that deploy; a failed one neither stops the run nor files an issue'
-check "no text that ships names a branch develop: each project names its own" \
-    eval '! grep -rInE "([\`'"'"'\"/]develop[\`'"'"'\"]|branch develop([^a-z]|$))" "$REPO/skills" "$REPO/baselines" "$REPO/mods" "$ORION"'
+no_shipped_text_names_develop() {
+    local names='[`"/'"'"']develop[`"'"'"']|(branch |origin[/ ])develop([^A-Za-z]|$)' line
+    for line in 'git merge origin/develop  # x' 'git push origin develop' 'the branch develop.' 'merge into `develop`'; do
+        printf '%s\n' "$line" | grep -qE "$names" || { echo "  the guard misses: $line"; return 1; }
+    done
+    ! grep -rInE "$names" "$REPO/skills" "$REPO/baselines" "$REPO/mods" "$ORION"
+}
+check "no text that ships names a branch develop: each project names its own" no_shipped_text_names_develop
 
 echo "harvest-qa"
 HQ="$REPO/skills/harvest-qa/SKILL.md"
