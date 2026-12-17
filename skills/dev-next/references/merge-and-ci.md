@@ -127,6 +127,8 @@ terminals see it is done.
 
 If the project deploys from its default branch (it has no release branch), the gate in step 3 is the deployment
 gate too: a red or pending run never ships.
+When the project's `CLAUDE.md` states a staging website, each merge updates staging, never production. Do not
+wait for that deploy; a failed one neither stops the run nor files an issue.
 A bad deployment is corrected by the next pull request, never by rewriting history. Whatever the project's `CLAUDE.md`
 says is never auto-applied (infrastructure, a migration against a shared database) stays that way; a migration that
 has run against a shared database is corrected by a new one, never by rewriting the old one.

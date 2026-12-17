@@ -97,7 +97,7 @@ if [ "$FETCH" = "1" ] && [ -n "$REMOTE" ]; then
     FETCHED=yes
 fi
 
-# The release branch (the one the project deploys from), read the way the project records it: the releaseBranch key
+# The release branch (the one the project deploys production from), read the way the project records it: the releaseBranch key
 # of its .claude/orion/config.json. An install from before that key: main, whenever the default branch is not main
 # and a main branch exists. No other name is guessed, and a file that cannot be read only leaves that fallback.
 # Decided after the fetch, so a main the fetch just brought in is protected too.
@@ -272,7 +272,7 @@ while IFS=$'\001' read -r b up track date; do
     local_cmd="git -C $QMAIN branch -D $(shq "$b")"
     if protected_branch "$b"; then
         case "$b" in "$DEFAULT"|audit/*|qa/*) continue ;; esac   # never listed, never offered
-        if [ "$b" = "$RELEASE" ]; then item br-protected "$b" keep "the release branch, the one the project deploys from (never touched)" ""
+        if [ "$b" = "$RELEASE" ]; then item br-protected "$b" keep "the release branch, the one the project deploys production from (never touched)" ""
         elif in_flight "$b"; then item br-protected "$b" keep "belongs to an issue in flight (in-flight.json)" ""
         elif [ "$b" = "$HEAD_BRANCH" ]; then item br-protected "$b" keep "checked out in the main checkout" ""; fi
         continue
@@ -302,7 +302,7 @@ if [ -n "$REMOTE" ]; then
         [ "$rb" = "$REMOTE/HEAD" ] && continue
         b="${rb#$REMOTE/}"
         case "$b" in "$DEFAULT"|audit/*|qa/*) continue ;; esac
-        if [ -n "$RELEASE" ] && [ "$b" = "$RELEASE" ]; then item rb-protected "$rb" keep "the release branch, the one the project deploys from (never touched)" ""; continue; fi
+        if [ -n "$RELEASE" ] && [ "$b" = "$RELEASE" ]; then item rb-protected "$rb" keep "the release branch, the one the project deploys production from (never touched)" ""; continue; fi
         remote_cmd="git -C $QMAIN push $QREMOTE --delete $(shq "$b")"
         if in_flight "$b"; then item rb-protected "$rb" keep "belongs to an issue in flight (in-flight.json)" ""; continue; fi
         st=$(pr_state "$b"); read -r pst pnum poid <<< "$st"

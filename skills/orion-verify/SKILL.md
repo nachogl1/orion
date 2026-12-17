@@ -70,7 +70,7 @@ the blank commands in step 2, `origin-head`, fixed **without asking** since it m
 handled as `github-default` below), and these, which **need a yes**:
 
 - `branches-undeclared` — `.claude/orion/config.json` does not name the development branch (where daily work starts
-  from and merges into) and the release branch (the one the project deploys from), as on an install from before orion
+  from and merges into) and the release branch (the one the project deploys production from), as on an install from before orion
   asked for them. This skill asks for the two names, in one question each, with the repository's current default
   branch as the recommended answer for both (the same name for both means a one-branch project), and says that
   naming another development branch makes it the repository's default branch on GitHub. It runs
@@ -120,9 +120,10 @@ Then judge the project's file against the mandatory one:
    commands below. Only the commands table is also checked by the script (`claude-md-row`); the sentence sections
    (stack and layout, worktrees, boundaries, pending questions) are judged by reading alone. The release branch is
    written in two places: read `releaseBranch` in `.claude/orion/config.json` against the release branch the
-   Boundaries section names (its deploy line); when they differ, this skill reports the disagreement and offers, as
+   Boundaries section names (its production deploy line, which an older starter wrote as "Deploys to"; never with its
+   staging line, which names the development branch); when they differ, this skill reports the disagreement and offers, as
    **needs a yes**, to correct the one the person says is wrong (`CLAUDE.md` by the smallest edit, `config.json`
-   through `orion.sh branches`).
+   through `orion.sh branches`). The staging line is optional: its absence alone is never reported.
 4. **The blank and missing commands** — every row of the commands table that still reads `TBD`, and every row a
    `claude-md-row` warning says the table lacks, stops the skills that rely on it (`/dev-next` cannot run with one
    missing from its gate). For each, work out the real command from the project's own files, in this order: the CI
@@ -191,14 +192,24 @@ here.
 
 Read every workflow under `.github/workflows/`, if any. CI must check every pull request into the development branch
 and into the release branch (`developBranch`, `releaseBranch` in `.claude/orion/config.json`), and only a workflow that
-deploys stays limited to the release branch. `ci-branches` in step 1 already lists a `pull_request` filter that leaves
-a branch out; add only what it cannot see:
+deploys stays limited: production to the release branch, a stated staging website to the development branch.
+`ci-branches` in step 1 already lists a `pull_request` filter that leaves a branch out; add only what it cannot see:
 
 - **No workflow checks pull requests at all** (none has a `pull_request` trigger) — **reported**: every pull request
   gets no checks, which counts as red, so no agent can merge.
 - **A deploy that runs from the development branch** when it differs from the release branch (a workflow that
-  publishes the product, triggered by a push to it) — **needs a yes**: quote the trigger and propose limiting it to
-  the release branch.
+  publishes the product, triggered by a push to it or on a schedule: GitHub runs a schedule on the default branch).
+  Production is the version real users use, staging any test copy they do not depend on: judge by what it is, not by
+  its name. One of four cases:
+  - **Staging is stated** in `CLAUDE.md` and the workflow deploys only that: accepted, nothing is reported.
+  - **Staging is not stated** and the workflow does not deploy production: quote the trigger and ask whether this is
+    staging. On a yes, write the line in `CLAUDE.md` under the production deploy line: `- Staging website: deploys to
+    <where>, from the development branch <name>.` (several test copies go on that one line). On a no, offer to limit
+    the deploy to the release branch, as **needs a yes**.
+  - **It could deploy production** from the development branch, staging stated or not: warn, quote the trigger, and
+    offer as **needs a yes** the exact edit that limits production to the release branch (a stated staging deploy in
+    the same workflow stays).
+  - **The files do not show which one it deploys**: ask, never guess, then treat it as the case the answer names.
 - **A filter the script cannot read** (a flow-style trigger such as `on: { pull_request: { branches: [...] } }`, or a
   `!<name>` entry that excludes a branch) — judged by reading, as `ci-branches` would.
 

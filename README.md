@@ -64,7 +64,7 @@ Prefer to let the assistant do it? Open Claude Code in your project and say *"se
 
 The status bar is not installed by default, because it is a personal setting rather than part of the project. If you want it, add `--statusline` to the end of the Mac/Linux command above, or answer *yes* when the installer asks.
 
-The installer also asks for two branches: the *development branch*, where daily work starts and merges, and the *release branch*, where the project deploys from. Press Enter to keep the current default branch for both, or add `--dev-branch <name>` and `--release-branch <name>` to the command. A development branch other than the current default becomes the repository's default branch on GitHub; orion changes no other setting there.
+The installer also asks for two branches: the *development branch*, where daily work starts and merges, and the *release branch*, where the project deploys production from. Press Enter to keep the current default branch for both, or add `--dev-branch <name>` and `--release-branch <name>` to the command. A development branch other than the current default becomes the repository's default branch on GitHub; orion changes no other setting there. With two branches, a staging website (a test copy) may deploy from the development branch: the new `CLAUDE.md` has a line to say so.
 
 ## Keeping it up to date
 

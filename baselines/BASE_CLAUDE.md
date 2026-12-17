@@ -162,10 +162,15 @@ stand in. **Disagreement is a bug**: the PRD wins on product, the rules files wi
 - **If the project calls an AI model, the model provider sits behind one swappable interface.** Tests never reach
   the network; a test that needs the model mocks the interface. No API key is ever committed or written into an
   issue.
-- **The project deploys only to the place its `CLAUDE.md` names, from its release branch, if any, otherwise from its default branch.**
-  No other hosting unless the PRD names it.
+- **Production deploys only to the place the project's `CLAUDE.md` names, from its release branch, if any, otherwise from its default branch.**
+  No other hosting unless the PRD names it. **A project with a release branch may also deploy a staging website from its
+  development branch, once its `CLAUDE.md` says so**: a stated staging deploy is never a mistake to report or switch
+  off, and it never reaches production. Whoever adds a staging deploy writes that line in the same pull request.
+  *Production* is the version real users use ("live", "prod"); *staging* is any test copy real users do not depend on
+  ("UAT", "test", "pre-prod", "dev"). Judge by what it is, not by the name the project gives it.
 - **CI checks every pull request into the default branch and into the release branch**, so neither merges unchecked;
-  only a workflow that deploys is limited to the release branch.
+  only a workflow that deploys is limited: production to the release branch, a stated staging website to the
+  development branch.
 - **No meeting recordings, transcripts or notes exports in the repository, ever** — they carry personal data. What a
   meeting decided goes onto the ticket it concerns, as a comment in the participant's own words.
 - **Code, comments, commits, issues and docs in the language the project's `CLAUDE.md` names.**
@@ -207,7 +212,8 @@ stand in. **Disagreement is a bug**: the PRD wins on product, the rules files wi
 - **Squash-merge only, then delete the branch** (`--delete-branch` breaks on a worktree; see
   `.claude/skills/dev-next/references/merge-and-ci.md`). One commit on the default branch per pull request. The one
   exception is the release pull request, from the default branch into the release branch, if any (the branch the
-  project deploys from, named in its `CLAUDE.md`): it keeps a merge commit, so the next release merges cleanly.
+  project deploys production from, named in its `CLAUDE.md`): it keeps a merge commit, so the next release
+  merges cleanly.
 - **Work in a worktree on `feat/<slug>` or `fix/<slug>`** (`feat/<issue>-<slug>` when the branch serves one
   issue). A pull request may cover one issue or several related ones. Never work in the main checkout. **One exemption:** the
   per-developer branch `audit/<login>` that `/dev-next` writes run reports to is pushed directly, has no pull request
@@ -377,8 +383,9 @@ when the project has none; otherwise add what is missing. A slot the project has
 - **Worktrees**: the worktree root outside the project, the port rule (`<base port> + issue number`) and the env
   variable that carries it.
 - **Boundaries**: deploy target, the development branch and the release branch (the names declared in
-  `.claude/orion/config.json`; the same name for both when the project has one branch), external read-only
-  repositories and their work-item key format, sensitive data classes that must never enter the repository, any
+  `.claude/orion/config.json`; the same name for both when the project has one branch), the staging website, if the
+  project has one (where it deploys to, from the development branch; several test copies go on the same line), external
+  read-only repositories and their work-item key format, sensitive data classes that must never enter the repository, any
   boundary an agent must not move, the working language.
 - **Pending until PRD v1**: the open questions, one table row each with the file and section they decide and who
   decides, asked as one batch (each with a recommended answer) once `docs/PRDs/PRD.md` exists and deleted as answered.

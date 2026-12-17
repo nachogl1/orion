@@ -584,6 +584,40 @@ harvest_never_edits_orion_files() {
 }
 check "harvest never edits orion's own files and says where each lesson goes" harvest_never_edits_orion_files
 
+echo "staging website"
+# A project with a release branch may deploy a staging website from its development branch once its CLAUDE.md says so.
+has_phrases() {  # name text phrase...: every phrase is in the text
+    local name="$1" text="$2" p; shift 2
+    for p in "$@"; do
+        case "$text" in *"$p"*) ;; *) echo "  $name does not say: $p"; return 1 ;; esac
+    done
+}
+baseline_allows_a_stated_staging_deploy() {
+    local text; text="$(flat_text "$REPO/baselines/BASE_CLAUDE.md")"
+    has_phrases "the baseline" "$text" \
+        'Production deploys only to the place the project'"'"'s `CLAUDE.md` names, from its release branch, if any, otherwise from its default branch.' \
+        'may also deploy a staging website from its development branch, once its `CLAUDE.md` says so' \
+        'a stated staging deploy is never a mistake to report or switch off, and it never reaches production' \
+        '*Production* is the version real users use' '*staging* is any test copy real users do not depend on' \
+        'production to the release branch, a stated staging website to the development branch' \
+        'the staging website, if the project has one'
+}
+check "the baseline allows a stated staging deploy from the development branch and keeps production on the release branch" baseline_allows_a_stated_staging_deploy
+orion_verify_judges_a_development_branch_deploy() {
+    local text; text="$(flat_text "$REPO/skills/orion-verify/SKILL.md")"
+    has_phrases "orion-verify" "$text" \
+        '**Staging is stated**' 'accepted, nothing is reported' '**Staging is not stated**' 'ask whether this is staging' \
+        '**It could deploy production**' 'GitHub runs a schedule on the default branch' \
+        '**The files do not show which one it deploys**' 'ask, never guess' \
+        'never with its staging line' 'its absence alone is never reported'
+}
+check "orion-verify judges a deploy from the development branch in four cases, and never asks for a staging line" orion_verify_judges_a_development_branch_deploy
+check "dev-next waits for no staging deploy after a merge, and a failed one neither stops the run nor files an issue" \
+    has_phrases "merge-and-ci.md" "$(flat_text "$REPO/skills/dev-next/references/merge-and-ci.md")" \
+    'each merge updates staging, never production' 'Do not wait for that deploy; a failed one neither stops the run nor files an issue'
+check "no text that ships names a branch develop: each project names its own" \
+    eval '! grep -rInE "([\`'"'"'\"/]develop[\`'"'"'\"]|branch develop([^a-z]|$))" "$REPO/skills" "$REPO/baselines" "$REPO/mods" "$ORION"'
+
 echo "harvest-qa"
 HQ="$REPO/skills/harvest-qa/SKILL.md"
 # The log pull request merges on green by the baseline's list; nothing says a human merges it.
@@ -1547,8 +1581,8 @@ no_gh_call() { [ ! -s "$SB/gh-br.log" ]; }
 br_clone
 check "init naming neither branch writes both keys as the current default branch and makes no gh call" \
     eval 'br_init && key_is developBranch trunk && key_is releaseBranch trunk && json_ok "$P/.claude/orion/config.json" && no_gh_call'
-check "and the starter CLAUDE.md names the release branch in its deploy line and the development branch" \
-    eval 'grep -qF "Deploys to: <environment>, from the release branch \`trunk\`." "$P/CLAUDE.md" && grep -qF "Development branch (daily work starts from it and merges into it): \`trunk\`." "$P/CLAUDE.md"'
+check "and the starter CLAUDE.md names the release branch in its production deploy line and the development branch, with no staging line" \
+    eval '! grep -qi staging "$P/CLAUDE.md" && grep -qF "Production deploys to: <environment>, from the release branch \`trunk\`." "$P/CLAUDE.md" && grep -qF "Development branch (daily work starts from it and merges into it): \`trunk\`." "$P/CLAUDE.md"'
 check "status prints the two names" eval 'bash "$ORION" status --project "$P" | grep -q "^branches:   development trunk, release trunk"'
 br_clone
 check "init --dev-branch develop --release-branch release creates both on the remote from trunk, sets GitHub's default, moves origin/HEAD and writes both keys" \
@@ -1556,6 +1590,16 @@ check "init --dev-branch develop --release-branch release creates both on the re
 check "and it names the three things a switch does that orion leaves alone" \
     eval 'grep -q "gh pr edit <N> --base develop" "$SB/out" && grep -q "only on a push to .trunk. gets no run" "$SB/out" && grep -q "started by hand or on a schedule now runs on .develop." "$SB/out"'
 check "and the starter names the release branch" eval 'grep -qF "from the release branch \`release\`." "$P/CLAUDE.md"'
+br_clone
+check "with two branches of any name, the starter's staging line follows the production one and names the development branch" \
+    eval 'br_init --dev-branch daily --release-branch shipping && [ "$(grep -A1 "^- Production deploys to: <environment>, from the release branch \`shipping\`\.$" "$P/CLAUDE.md" | tail -n 1)" = "- Staging website (delete this line if there is none): deploys to \`<environment>\`, from the development branch \`daily\`." ]'
+unfilled_lines() { env PATH="$GHPATH" bash "$ORION" verify --project "$P" 2>&1 | sed -n 's/.*claude-md-slots: CLAUDE.md has \([0-9]*\) line.*/\1/p'; }
+staging_line_is_a_slot() {
+    local with; with="$(unfilled_lines)"
+    grep -v "^- Staging website" "$P/CLAUDE.md" > "$SB/no-staging.md" && cp "$SB/no-staging.md" "$P/CLAUDE.md"
+    [ -n "$with" ] && [ "$(unfilled_lines)" = "$((with - 1))" ]
+}
+check "verify counts the staging line as still to fill, and deleting it settles it" staging_line_is_a_slot
 # Workflows whose pull_request filter leaves out a declared branch get no run for a pull request into it: the switch
 # and verify list each one (an inline list on one line or several, a block list, a single quoted name), never one with
 # the branch (blanks after the list too), a glob that covers it, no filter or only a push filter, and edit none.
